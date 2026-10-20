@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # -x follows the `# shellcheck source=` lines into lib/ and modules/
-      - run: shellcheck -x install.sh bin/*
+      - run: shellcheck -x install.sh bin/* .github/scripts/*.sh
       # Sourced files are only reported when named; their globals live in
       # install.sh (SC2154 = used but not assigned, SC2034 = the reverse).
       - run: shellcheck -e SC2154,SC2034 lib/*.sh modules/*.sh

@@ -1,11 +1,11 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Dotfiles installer for Arch Linux
 
 set -Eeuo pipefail
 
 # Configuration
-readonly SCRIPT_VERSION="2.2"
+readonly SCRIPT_VERSION="2.3"
 SOURCE_DIR=$(dirname "$(realpath "$0")")
 RUN_ID=$(date +%F_%H-%M-%S)
 readonly SOURCE_DIR RUN_ID

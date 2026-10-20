@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -o errexit
 set -o nounset
 set -o pipefail
@@ -22,6 +22,28 @@ data_home=${XDG_DATA_HOME:-$HOME/.local/share}
 db=$data_home/zed/db/0-stable/db.sqlite
 out=$data_home/applications/dev.zed.Zed.desktop
 max=6
+
+# The entry this one shadows, from the system data dirs (Arch: /usr/share,
+# Flatpak: its exports dir). No Zed installed, nothing to extend.
+system_entry=""
+IFS=: read -ra data_dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+for dir in "${data_dirs[@]}"; do
+  # Never the copy written below, should data_home be listed too.
+  [[ ${dir%/} != "${data_home%/}" ]] || continue
+  if [[ -f $dir/applications/dev.zed.Zed.desktop ]]; then
+    system_entry=$dir/applications/dev.zed.Zed.desktop
+    break
+  fi
+done
+[[ -n $system_entry ]] || exit 0
+
+# The command the packager wrote (zeditor on Arch, zed elsewhere), without
+# its field codes: the recent folders become its arguments.
+zed_exec=$(awk '
+  /^\[/ { main = ($0 == "[Desktop Entry]") }
+  main && sub(/^Exec=/, "") { gsub(/ +%[A-Za-z]/, ""); print; exit }
+' "$system_entry")
+[[ -n $zed_exec ]] || exit 0
 
 # Newest first, one row per workspace, its roots joined by \x1f instead
 # of the newline Zed stores between them. Remote projects are skipped.
@@ -63,7 +85,7 @@ while IFS= read -r row && ((count < max)); do
   actions+="recent$count;"
   # Typing a project's name in wofi finds Zed.
   keywords+=$names
-  sections+=$'\n'"[Desktop Action recent$count]"$'\n'"Name=$label"$'\n'"Exec=zeditor$args"$'\n'
+  sections+=$'\n'"[Desktop Action recent$count]"$'\n'"Name=$label"$'\n'"Exec=$zed_exec$args"$'\n'
 done <<<"$rows"
 
 entry=$(
@@ -73,7 +95,7 @@ entry=$(
       Keywords=*) line+=$keywords ;;
     esac
     printf '%s\n' "$line"
-  done </usr/share/applications/dev.zed.Zed.desktop
+  done <"$system_entry"
   printf '%s' "$sections"
 )
 

@@ -15,8 +15,9 @@ install_dependencies() {
         exit 1
     fi
 
-    # Everything hyprland.lua and hypridle.conf call by name.
-    # wlogout is AUR-only (install_aur_packages).
+    # Everything hyprland.lua, hypridle.conf and waybar call by name, plus the
+    # fonts and Qt theme the configs name. wlogout is AUR-only
+    # (install_aur_packages).
     local packages=(
         "git"
         "hyprland"
@@ -46,6 +47,11 @@ install_dependencies() {
         "imagemagick"
         "sqlite"
         "playerctl"
+        "pavucontrol"
+        "ttf-jetbrains-mono"
+        "ttf-jetbrains-mono-nerd"
+        "qt5ct"
+        "kvantum"
     )
 
     log_info "Packages: ${packages[*]}"

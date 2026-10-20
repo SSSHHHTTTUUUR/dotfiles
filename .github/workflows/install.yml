@@ -1,0 +1,52 @@
+name: install
+
+on: [push, pull_request]
+
+# Runs install.sh for real, as a fresh non-root user, and checks the result
+# with .github/scripts/test-install.sh. No systemd in a container, so the
+# Docker and shell steps are not covered (both are skipped or default to no).
+
+jobs:
+  arch:
+    name: Arch Linux (full install)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # sudo for the installer, lua for `luac -p`; base-devel and git are
+      # left for the yay step to install.
+      - name: Prepare user
+        run: |
+          pacman -Syu --noconfirm --needed sudo lua
+          useradd -m tester
+          echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
+          cp -a "$GITHUB_WORKSPACE" /home/tester/dotfiles
+          chown -R tester: /home/tester/dotfiles
+      - name: Install and check
+        run: sudo -iu tester bash dotfiles/.github/scripts/test-install.sh full
+
+  no-pkg:
+    name: ${{ matrix.image }} (no pacman)
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:stable
+            prepare: apt-get update && apt-get install -y sudo procps
+          - image: fedora:latest
+            prepare: dnf install -y sudo diffutils findutils procps-ng
+    steps:
+      - uses: actions/checkout@v4
+      # What a desktop install has and a container image lacks
+      - name: Prepare user
+        run: |
+          ${{ matrix.prepare }}
+          useradd -m -s /bin/bash tester
+          cp -a "$GITHUB_WORKSPACE" /home/tester/dotfiles
+          chown -R tester: /home/tester/dotfiles
+      - name: Install and check
+        run: sudo -iu tester bash dotfiles/.github/scripts/test-install.sh no-pkg

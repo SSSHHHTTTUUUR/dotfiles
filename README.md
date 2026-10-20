@@ -11,7 +11,7 @@
 
 **This repository contains the author's personal configuration files for Hyprland and related applications, along with an automated installation script.**
 
-![Screenshot](data/image.png)
+![Screenshot](data/screenshot.png)
 
 ## Requirements
 
@@ -19,6 +19,7 @@
   Without `pacman` the installer switches to `--no-pkg` and only copies configs,
   Firefox settings, fonts and the shell.
 - A Hyprland release with the Lua config API: the session loads `hyprland.lua`.
+- systemd: Docker, hypridle's suspend and wlogout call `systemctl`.
 - `sudo` for the package, Docker and shell steps.
 - `~/.local/bin` on `PATH`: helper scripts from `bin/` are installed there.
 
@@ -26,7 +27,7 @@
 
 | Step | What it does | Skip with |
 |------|--------------|-----------|
-| Dependencies | `sudo pacman -Syu` (full system upgrade), then Hyprland, Kitty, Waybar, Wofi, Mako, Satty, Hyprlock/Hypridle, Thunar, Zed, Firefox, Chromium, Telegram, fish and utilities | `--skip-deps` |
+| Dependencies | `sudo pacman -Syu` (full system upgrade), then Hyprland, Kitty, Waybar, Wofi, Mako, Satty, Hyprlock/Hypridle, Thunar, Zed, Firefox, Chromium, Telegram, fish, JetBrains Mono (plain and Nerd Font), qt5ct/Kvantum and utilities | `--skip-deps` |
 | yay + AUR | Builds `yay`, installs `wlogout` from the AUR | `--skip-yay`, `--skip-aur` |
 | Docker | docker, compose, buildx, `docker.service`; adding you to the `docker` group is asked separately (default no) | `--skip-docker` |
 | Nerd Fonts | Selected fonts into `~/.local/share/fonts` | `--skip-nerdfonts` |
@@ -87,12 +88,16 @@ input, keybindings and window rules.
 
 | File | Purpose |
 |------|---------|
-| `hyprland.conf` | Earlier Hyprlang version of the same setup, kept for reference; the session does not load it. |
 | `hypridle.conf` | Idle timeouts; `on-ac` picks the action for the current power source. |
 | `hyprlock.conf` | Lock screen. |
 
 Colours are written as `@base05@`-style placeholders, filled from
 `lib/palette.env` when the installer copies the config.
+
+`legacy/hyprland.conf` is the earlier Hyprlang version of the same setup, kept
+for reference; the installer does not copy it. Installers before 2.3 put it in
+`~/.config/hypr/`: delete `~/.config/hypr/hyprland.conf` there, a Hyprland
+without the Lua API would load it instead.
 
 Other configs in `config/`: Kitty, Waybar, Wofi, Mako, Satty, wlogout.
 Helper scripts in `bin/`: `on-ac`, `display-power-mode`, `cliphist-wofi`,

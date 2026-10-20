@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Exit status = power source: 0 on AC, 1 on battery. Written for hypridle's
 # `on-ac || ...` / `on-ac && ...` listeners, which have no other way to ask.
