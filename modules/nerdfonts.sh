@@ -103,6 +103,33 @@ setup_nerdfonts() {
         return 0
     fi
 
+    install_nerd_font_zips "${selected_fonts[@]}"
+}
+
+# install_nerd_font_zips <font...>: download the pinned Nerd Fonts release.
+# Checksums live in fonts/ so a swapped asset cannot pass on its own.
+install_nerd_font_zips() {
+    local selected_fonts=("$@")
+
+    if ((${#selected_fonts[@]} == 0)); then
+        log_warn "No fonts selected"
+        return 0
+    fi
+
+    local tool
+    for tool in curl unzip; do
+        command -v "$tool" >/dev/null 2>&1 && continue
+        if [[ "$NO_PKG" == true ]]; then
+            log_error "$tool not found. Install it with your package manager and re-run"
+            return 1
+        fi
+        log_info "Installing $tool..."
+        if ! pkg_install "$tool"; then
+            log_error "Failed to install $tool"
+            return 1
+        fi
+    done
+
     # SHA-256.txt of the release, filtered to the fonts above, kept in the repo
     # so a swapped asset cannot pass by shipping its own checksum.
     local checksums="$SOURCE_DIR/fonts/nerdfonts-${NERD_FONTS_VERSION}.sha256"
@@ -110,21 +137,6 @@ setup_nerdfonts() {
         log_error "Checksum file not found: $checksums"
         return 1
     fi
-
-    # Check for required tools
-    local tool
-    for tool in curl unzip; do
-        command -v "$tool" &> /dev/null && continue
-        if [[ "$NO_PKG" == true ]]; then
-            log_error "$tool not found. Install it with your package manager and re-run"
-            return 1
-        fi
-        log_info "Installing $tool..."
-        if ! sudo pacman -S --noconfirm "$tool"; then
-            log_error "Failed to install $tool"
-            return 1
-        fi
-    done
 
     # Create fonts directory
     mkdir -p "$FONTS_DIR"

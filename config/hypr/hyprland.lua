@@ -2,8 +2,8 @@
 ---- MONITORS ----
 ------------------
 
-hl.monitor({ output = "HDMI-A-1", mode = "3440x1440@100", position = "0x0",    scale = 1    })
-hl.monitor({ output = "eDP-1",    mode = "2560x1600@120", position = "696x1440", scale = 1.25 })
+-- Rendered from profiles/default.env, then profiles/host.env if it exists.
+@monitors@
 
 hl.config({
     xwayland = {
@@ -16,11 +16,11 @@ hl.config({
 ---- MY PROGRAMS ----
 ---------------------
 
-local terminal    = "kitty"
-local fileManager = "thunar"
-local menu        = "zed-recent-projects; wofi --show drun"
-local browser     = "firefox"
-local social      = "Telegram"
+local terminal    = @terminal@
+local fileManager = @file_manager@
+local menu        = @launcher@
+local browser     = @browser@
+local social      = @messenger@
 
 
 -------------------
@@ -29,17 +29,34 @@ local social      = "Telegram"
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    hl.exec_cmd("hypridle")
     hl.exec_cmd("awww-daemon")
-    -- Through its user unit: distros install the binary off PATH (Arch:
-    -- /usr/lib/hyprpolkitagent/, Fedora: /usr/libexec/).
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+
+    -- Supervised user units installed by this repo, plus hyprpolkitagent's own.
+    -- Their ConditionEnvironment=WAYLAND_DISPLAY is checked against the user
+    -- manager's environment, which Hyprland fills asynchronously: import it
+    -- first, in the same shell, or a unit can be skipped without a word.
+    -- The clipboard history does not outlive a session.
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE; "
+        .. "cliphist wipe; "
+        .. "systemctl --user start hyprpolkitagent hypridle cliphist-text cliphist-image")
 
     -- Put the panel on the refresh rate that matches the current power source.
     -- A udev rule handles every later charger change; this covers starting the
-    -- session on battery, when no uevent is coming.
+    -- session on battery, when no uevent is coming. display-power-mode is
+    -- installed by this repo; without it this line does nothing.
+    hl.exec_cmd("display-power-mode")
+end)
+
+-- graphical-session.target is never reached here, so PartOf= does not stop
+-- the units with the session; without this they would outlive it, pointing
+-- at a dead WAYLAND_DISPLAY.
+hl.on("hyprland.shutdown", function()
+    hl.exec_cmd("systemctl --user stop hypridle cliphist-text cliphist-image hyprpolkitagent")
+end)
+
+-- A reload re-applies the internal panel's mode above, its top rate even on
+-- battery; put the power-source rate back.
+hl.on("config.reloaded", function()
     hl.exec_cmd("display-power-mode")
 end)
 
@@ -48,8 +65,10 @@ end)
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
 
-hl.env("XCURSOR_SIZE", "18")
-hl.env("HYPRCURSOR_SIZE", "18")
+hl.env("XCURSOR_SIZE", "@cursor_size@")
+hl.env("HYPRCURSOR_SIZE", "@cursor_size@")
+hl.env("XCURSOR_THEME", "@cursor_theme@")
+hl.env("HYPRCURSOR_THEME", "@cursor_theme@")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 hl.env("QT_STYLE_OVERRIDE", "kvantum")
 
@@ -148,7 +167,7 @@ hl.config({
 
         -- 2 = adaptive sync for fullscreen windows only.  Kept as-is: this
         -- panel does not advertise adaptive sync at all (no `vrr_capable` on
-        -- card1-eDP-1), so the setting is inert for the laptop display and only
+        -- its DRM connector), so the setting is inert for the laptop display and only
         -- ever applies to an external monitor, which is on mains power anyway.
         vrr                     = 2,
     },
@@ -170,13 +189,9 @@ hl.config({
 
 hl.config({
     input = {
-        kb_layout  = "us,ru",
-        -- Caps Lock emits KEY_SCROLLLOCK: it is remapped at the hwdb level, not
-        -- in xkb (see modules/hardware.nix), so grp:sclk_toggle is what puts the
-        -- layout switch back onto that physical key. The option only rewrites
-        -- the keysym of <SCLK>, never its keycode, so the raw 0x46 scancode the
-        -- hwdb rule exists for still reaches a VM.
-        kb_options = "grp:alt_shift_toggle,grp:sclk_toggle",
+        -- profiles: KB_LAYOUT and KB_OPTIONS.
+        kb_layout  = @kb_layout@,
+        kb_options = @kb_options@,
 
         follow_mouse = 1,
 
@@ -243,11 +258,6 @@ function workspace_step(step)
     return hl.dsp.focus({ workspace = workspace_target(step) })
 end
 
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
-})
-
 
 ---------------------
 ---- KEYBINDINGS ----
@@ -260,7 +270,6 @@ hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + T",         hl.dsp.exec_cmd(social))
 hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + C",         hl.dsp.window.close())
-hl.bind(mainMod .. " + M",         hl.dsp.exit())
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd(menu))
@@ -314,12 +323,8 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
--- Lid: logind locks (HandleLidSwitch=lock, modules/power.nix) instead of
--- suspending, so long-running agents keep going; the panel itself is switched
--- off here. Only eDP-1, so a closed lid with HDMI attached is clamshell mode.
--- `locked`, because by the time the lid opens hyprlock is up.
-hl.bind("switch:on:Lid Switch",  hl.dsp.dpms({ action = "off", monitor = "eDP-1" }), { locked = true })
-hl.bind("switch:off:Lid Switch", hl.dsp.dpms({ action = "on",  monitor = "eDP-1" }), { locked = true })
+-- Lid switch binds, rendered from LID_SWITCH_BINDS.
+@lid_switch_binds@
 
 
 --------------------------------
@@ -329,7 +334,18 @@ hl.bind("switch:off:Lid Switch", hl.dsp.dpms({ action = "on",  monitor = "eDP-1"
 hl.window_rule({ match = { class = "^(pavucontrol)$" },           float = true })
 hl.window_rule({ match = { class = "^(nm-connection-editor)$" },  float = true })
 hl.window_rule({ match = { class = "^(blueman-manager)$" },       float = true })
-hl.window_rule({ match = { class = "^(thunar)$", title = "^(File Operation Progress)$" },   float = true })
-hl.window_rule({ match = { class = "^(thunar)$", title = "^(Confirm to replace files)$" },  float = true })
-hl.window_rule({ match = { class = "^(thunar|org.xfce.thunar)$" }, float = true })
+-- Thunar's class is `Thunar`; matching is case-sensitive.
+hl.window_rule({ match = { class = "^([Tt]hunar|org.xfce.thunar)$" }, float = true })
+
+-- Thunar never tiles: the rule above only sets the initial state, so any later
+-- switch to tiled (toggle bind, hyprctl, the app itself) is floated straight back.
+hl.on("window.update_rules", function(w)
+    if w and not w.floating and (w.class == "Thunar" or w.class == "thunar" or w.class == "org.xfce.thunar") then
+        hl.dispatch(hl.dsp.window.float({ action = "enable", window = w }))
+    end
+end)
 hl.window_rule({ match = { class = "^(firefox)$", title = "^(.*Opening.*)$" }, no_initial_focus = true })
+
+
+-- EXTRA_CONFIG from the host profile.
+@extra_config@

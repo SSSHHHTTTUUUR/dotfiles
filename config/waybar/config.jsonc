@@ -20,6 +20,9 @@
   ],
   "hyprland/workspaces": {
     "format": "{icon}",
+    // Stock Waybar sends a hyprlang dispatcher, which Hyprland's Lua config
+    // rejects, so a click does nothing until Waybar itself speaks Lua. The
+    // Nix package patches that; Fedora and Arch packages here do not.
     "on-click": "activate",
     "sort-by-number": true,
     "all-outputs": false,

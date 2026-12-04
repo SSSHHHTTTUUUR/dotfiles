@@ -14,7 +14,10 @@ setup_docker() {
     echo -e "${MAGENTA}║         Docker Installation           ║${NC}"
     echo -e "${MAGENTA}╚═══════════════════════════════════════╝${NC}"
 
-    if ! confirm "Install and configure Docker?" "N"; then
+    local docker_default="N"
+    # The development profile includes Docker, so the question defaults to yes.
+    [[ "$WITH_DEV" == true ]] && docker_default="Y"
+    if ! confirm "Install and configure Docker?" "$docker_default"; then
         log_info "Docker installation skipped by user"
         return 0
     fi
@@ -24,15 +27,24 @@ setup_docker() {
         return 0
     fi
 
-    # Install Docker packages
+    # Install Docker packages. Fedora ships Moby as moby-engine; the service
+    # is still docker.service.
     log_step "Installing Docker packages..."
-    local docker_packages=(
-        "docker"
-        "docker-compose"
-        "docker-buildx"
-    )
+    local docker_packages=()
+    case "$DISTRO" in
+        arch)
+            docker_packages=(docker docker-compose docker-buildx)
+            ;;
+        fedora)
+            docker_packages=(moby-engine docker-cli docker-compose docker-buildx)
+            ;;
+        *)
+            log_error "Docker packages are defined for Fedora and Arch"
+            return 1
+            ;;
+    esac
 
-    if ! sudo pacman -S --noconfirm --needed "${docker_packages[@]}"; then
+    if ! pkg_install "${docker_packages[@]}"; then
         log_error "Failed to install Docker packages"
         return 1
     fi

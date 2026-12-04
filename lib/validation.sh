@@ -5,15 +5,31 @@
 validate_environment() {
     log_info "Validating environment..."
 
-    # Require an Arch-based system
-    if [[ ! -f /etc/arch-release ]]; then
-        log_warn "Not running on Arch Linux. Some features may not work."
-    fi
+    detect_distro
+    log_info "Distribution: $DISTRO"
 
-    # Without pacman, only package-manager-free steps make sense
-    if [[ "$NO_PKG" == false ]] && ! command -v pacman &> /dev/null; then
-        log_warn "pacman not found. Skipping package installation, only configs and user-level setup will run."
-        NO_PKG=true
+    # Without a supported package manager, only the package-free steps make sense.
+    # The "pacman not found" wording is what the install check looks for on
+    # systems that are neither Fedora nor Arch.
+    if [[ "$NO_PKG" == false ]]; then
+        case "$DISTRO" in
+            arch)
+                if ! command -v pacman >/dev/null 2>&1; then
+                    log_warn "pacman not found. Skipping package installation, only configs and user-level setup will run."
+                    NO_PKG=true
+                fi
+                ;;
+            fedora)
+                if ! command -v dnf >/dev/null 2>&1; then
+                    log_warn "dnf not found. Skipping package installation, only configs and user-level setup will run."
+                    NO_PKG=true
+                fi
+                ;;
+            *)
+                log_warn "pacman not found. Skipping package installation, only configs and user-level setup will run."
+                NO_PKG=true
+                ;;
+        esac
     fi
     if [[ "$NO_PKG" == true ]]; then
         SKIP_DEPS=true

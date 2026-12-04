@@ -45,14 +45,16 @@ switch_instance() {
   monitors=$(hyprctl monitors 2>/dev/null) || return 0
 
   while IFS=$'\t' read -r name res cur pos scale modes; do
-    case "$name" in
-      eDP*) ;;
-      *) continue ;;
-    esac
+    # Fields go into a Lua expression below, so only the shapes Hyprland
+    # prints get through. The name check also skips external outputs.
+    [[ $name =~ ^eDP(-[0-9]+)+$ ]] || continue
+    [[ $res =~ ^[0-9]+x[0-9]+$ ]] || continue
+    [[ $pos =~ ^-?[0-9]+x-?[0-9]+$ ]] || continue
+    [[ $cur =~ ^[0-9]+(\.[0-9]+)?$ && $scale =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
 
     rates=$(
       printf '%s\n' "$modes" | tr ' ' '\n' |
-        sed -n "s/^$res@\([0-9][0-9.]*\)Hz\$/\1/p"
+        awk -F@ -v r="$res" '$1 == r && $2 ~ /^[0-9]+(\.[0-9]+)?Hz$/ { sub(/Hz$/, "", $2); print $2 }'
     )
     [ -n "$rates" ] || continue
 
@@ -88,8 +90,8 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   # Called inside the session (autostart, keybind).
   switch_instance
 else
-  # Called from display-power-mode.service (charger uevent, resume), as root
-  # outside any session: talk to every live Hyprland socket we can find.
+  # Called from display-power-mode.service (charger uevent, resume) outside
+  # any session: talk to every live Hyprland socket we can find.
   for runtime in /run/user/*; do
     [ -d "$runtime/hypr" ] || continue
     export XDG_RUNTIME_DIR="$runtime"
@@ -98,7 +100,16 @@ else
       [ -S "$instance/.socket.sock" ] || continue
       HYPRLAND_INSTANCE_SIGNATURE=$(basename "$instance")
       export HYPRLAND_INSTANCE_SIGNATURE
-      switch_instance
+
+      if [ "$EUID" -eq 0 ]; then
+        # Never read a user's socket as root: whatever answers it decides
+        # what gets parsed. Rerun as the owner of the runtime dir instead
+        # (setpriv is util-linux, the unit's path needs it).
+        setpriv --reuid="$(stat -c %u "$runtime")" --regid="$(stat -c %g "$runtime")" \
+          --clear-groups -- "$0" || true
+      else
+        switch_instance
+      fi
     done
   done
 fi

@@ -10,6 +10,11 @@ install_yay() {
 
     log_info "Checking yay AUR helper..."
 
+    if [[ "$DISTRO" != arch ]]; then
+        log_info "yay is an Arch helper; skipped on $DISTRO"
+        return 0
+    fi
+
     if command -v yay &> /dev/null; then
         log_info "yay is already installed"
         return 0
@@ -17,6 +22,11 @@ install_yay() {
 
     if [[ "$DRY_RUN" == true ]]; then
         log_debug "DRY-RUN: Would install yay"
+        return 0
+    fi
+
+    if ! confirm "Build and install yay from the AUR (PKGBUILD commit ${YAY_AUR_COMMIT:0:12})?"; then
+        log_info "yay installation skipped by user"
         return 0
     fi
 
@@ -37,9 +47,19 @@ install_yay() {
             return 1
         fi
 
+        if ! git -C "$yay_dir" -c advice.detachedHead=false checkout --quiet --detach "$YAY_AUR_COMMIT" ||
+            [[ "$(git -C "$yay_dir" rev-parse HEAD)" != "$YAY_AUR_COMMIT" ]]; then
+            log_error "yay repository does not have the pinned commit $YAY_AUR_COMMIT"
+            return 1
+        fi
+
+        # Pacman shows the dependencies and the package and asks itself.
+        local makepkg_flags=(-si)
+        [[ "$ASSUME_DEFAULTS" == true ]] && makepkg_flags+=(--noconfirm)
+
         log_info "Building and installing yay..."
         cd "$yay_dir" || return 1
-        if makepkg -si --noconfirm; then
+        if makepkg "${makepkg_flags[@]}"; then
             log_info "yay installed successfully"
         else
             log_error "Failed to build/install yay"

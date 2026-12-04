@@ -20,6 +20,91 @@ render_theme_placeholders() {
         xargs -0 -r sed -i "${sed_args[@]}"
 }
 
+# Replace one @key@ with the contents of a file, so the value can hold
+# slashes, quotes and more than one line. Other @names@ are left alone,
+# including wpctl's @DEFAULT_AUDIO_SINK@.
+render_placeholder() {
+    local file="$1"
+    local key="$2"
+    local value_file="$3"
+    local tmp
+    tmp=$(mktemp)
+
+    awk -v key="$key" -v vfile="$value_file" '
+        BEGIN {
+            value = ""
+            while ((getline line < vfile) > 0) {
+                value = value (value == "" ? "" : "\n") line
+            }
+            close(vfile)
+            placeholder = "@" key "@"
+        }
+        {
+            out = ""
+            rest = $0
+            while (idx = index(rest, placeholder)) {
+                out = out substr(rest, 1, idx - 1) value
+                rest = substr(rest, idx + length(placeholder))
+            }
+            print out rest
+        }
+    ' "$file" >"$tmp"
+    mv -f "$tmp" "$file"
+}
+
+load_host_profile() {
+    # shellcheck disable=SC1091
+    source "$SOURCE_DIR/profiles/default.env"
+    if [[ -f "$SOURCE_DIR/profiles/host.env" ]]; then
+        log_info "Host profile: $SOURCE_DIR/profiles/host.env"
+        # shellcheck disable=SC1091
+        source "$SOURCE_DIR/profiles/host.env"
+    elif [[ -f "$HOME/.config/dotfiles/host.env" ]]; then
+        log_info "Host profile: $HOME/.config/dotfiles/host.env"
+        # shellcheck disable=SC1091
+        source "$HOME/.config/dotfiles/host.env"
+    else
+        log_info "No host profile; using profiles/default.env"
+    fi
+}
+
+render_host_profile() {
+    local lua="$1"
+    [[ -f "$lua" ]] || return 0
+
+    load_host_profile
+
+    local key value
+    local -a keys=(
+        monitors MONITORS
+        terminal TERMINAL
+        file_manager FILE_MANAGER
+        launcher LAUNCHER
+        browser BROWSER
+        messenger MESSENGER
+        kb_layout KB_LAYOUT
+        kb_options KB_OPTIONS
+        lid_switch_binds LID_SWITCH_BINDS
+        extra_config EXTRA_CONFIG
+        cursor_size CURSOR_SIZE
+        cursor_theme CURSOR_THEME
+    )
+
+    local i=0
+    while (( i < ${#keys[@]} )); do
+        key=${keys[i]}
+        value=${keys[i + 1]}
+        i=$((i + 2))
+        # ${!value} is the contents of the variable named by value.
+        local contents="${!value-}"
+        local value_file
+        value_file=$(mktemp)
+        printf '%s' "$contents" >"$value_file"
+        render_placeholder "$lua" "$key" "$value_file"
+        rm -f "$value_file"
+    done
+}
+
 # sync_tree <stage> <target> <backup>: mv staged files into the target, one
 # rename per file, so a watcher never sees an empty dir; unchanged files stay.
 sync_tree() {
@@ -87,6 +172,7 @@ copy_configs() {
 
         cp -a "$config_dir/." "$stage/"
         render_theme_placeholders "$stage"
+        render_host_profile "$stage/hypr/hyprland.lua"
         sync_tree "$stage" "$TARGET_DIR" "config"
     )
 

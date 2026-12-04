@@ -1,0 +1,7 @@
+#!/bin/sh
+# A suspend that spans a charger change resumes with a stale refresh rate.
+case "$1" in
+    post)
+        systemctl --no-block start display-power-mode.service
+        ;;
+esac

@@ -1,0 +1,441 @@
+/* Zed Ayu Dark. Same rules as Nix-dotfiles modules/home-manager/gtk.nix.
+   Placeholders are filled from lib/palette.env. GTK 3 and GTK 4 both load this file. */
+
+   Appended after Stylix's base16 block, so these win. Loaded by
+   GTK 3, GTK 4/libadwaita and, via Stylix's flatpakSupport, by the
+   flattened adw-gtk3 copy Flatpak apps read.
+
+   Three layers, as in Zed: canvas for content, surface for panels and
+   dialogs, chrome for the title bar. Blue marks focus and state only. */
+
+/* libadwaita named colors */
+@define-color window_bg_color #@zed_surface@;
+@define-color window_fg_color #@base05@;
+@define-color view_bg_color #@zed_canvas@;
+@define-color view_fg_color #@base05@;
+
+@define-color headerbar_bg_color #@zed_chrome@;
+@define-color headerbar_fg_color #@base05@;
+@define-color headerbar_border_color #@zed_border@;
+@define-color headerbar_backdrop_color #@zed_surface@;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.5);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.5);
+
+@define-color sidebar_bg_color #@zed_surface@;
+@define-color sidebar_fg_color #@base05@;
+@define-color sidebar_border_color #@zed_border@;
+@define-color sidebar_backdrop_color #@zed_surface@;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.5);
+@define-color secondary_sidebar_bg_color #@zed_surface@;
+@define-color secondary_sidebar_fg_color #@base05@;
+@define-color secondary_sidebar_border_color #@zed_border@;
+@define-color secondary_sidebar_backdrop_color #@zed_surface@;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.5);
+
+@define-color card_bg_color #@zed_surface@;
+@define-color card_fg_color #@base05@;
+@define-color card_shade_color rgba(0, 0, 0, 0.5);
+@define-color dialog_bg_color #@zed_surface@;
+@define-color dialog_fg_color #@base05@;
+@define-color popover_bg_color #@zed_surface@;
+@define-color popover_fg_color #@base05@;
+@define-color popover_shade_color rgba(0, 0, 0, 0.5);
+@define-color thumbnail_bg_color #@zed_surface@;
+@define-color thumbnail_fg_color #@base05@;
+@define-color shade_color rgba(0, 0, 0, 0.5);
+@define-color scrollbar_outline_color #@zed_border@;
+
+@define-color accent_color #@base0D@;
+@define-color accent_bg_color #@base0D@;
+@define-color accent_fg_color #@zed_canvas@;
+@define-color error_color #@base08@;
+@define-color error_bg_color #@zed_error_bg@;
+@define-color error_fg_color #@base08@;
+@define-color warning_color #@base0A@;
+@define-color warning_bg_color #@zed_warning_bg@;
+@define-color warning_fg_color #@base0A@;
+@define-color success_color #@base0B@;
+@define-color success_bg_color #@zed_success_bg@;
+@define-color success_fg_color #@base0B@;
+@define-color destructive_color #@base08@;
+@define-color destructive_bg_color #@base08@;
+
+/* Legacy GTK 3 names — used by apps that predate libadwaita */
+@define-color theme_bg_color #@zed_surface@;
+@define-color theme_fg_color #@base05@;
+@define-color theme_base_color #@zed_canvas@;
+@define-color theme_text_color #@base05@;
+@define-color theme_selected_bg_color #@zed_selected@;
+@define-color theme_selected_fg_color #@base05@;
+@define-color theme_unfocused_bg_color #@zed_surface@;
+@define-color theme_unfocused_fg_color #@base04@;
+@define-color theme_unfocused_base_color #@zed_canvas@;
+@define-color theme_unfocused_text_color #@base04@;
+@define-color theme_unfocused_selected_bg_color #@zed_hover@;
+@define-color theme_unfocused_selected_fg_color #@base05@;
+@define-color insensitive_bg_color #@zed_surface@;
+@define-color insensitive_fg_color #@zed_disabled@;
+@define-color insensitive_base_color #@zed_canvas@;
+@define-color borders #@zed_border@;
+@define-color unfocused_borders #@zed_border_disabled@;
+@define-color wm_bg #@zed_chrome@;
+@define-color wm_title #@base05@;
+@define-color wm_unfocused_title #@base04@;
+@define-color wm_border #@zed_border@;
+@define-color wm_unfocused_border #@zed_border_disabled@;
+@define-color wm_highlight #@zed_border@;
+@define-color content_view_bg #@zed_canvas@;
+@define-color text_view_bg #@zed_canvas@;
+@define-color link_color #@base0D@;
+
+/* ── Widgets ───────────────────────────────────────────────────── */
+
+/* Zed keeps selection neutral and spends its accent on indicators, so
+   rows stay graphite instead of turning blue. */
+row:selected,
+list row:selected,
+row.activatable:selected,
+treeview.view:selected,
+treeview.view:selected:focus,
+flowboxchild:selected,
+gridview child:selected,
+columnview row:selected,
+.view:selected,
+iconview:selected,
+modelbutton:selected {
+  background-color: #@zed_selected@;
+  color: #@base05@;
+}
+
+row:hover,
+list row:hover,
+treeview.view:hover,
+flowboxchild:hover,
+modelbutton:hover,
+menuitem:hover {
+  background-color: #@zed_hover@;
+}
+
+/* Text selection: Zed's #5ac1fe3d wash, pre-resolved over the canvas */
+selection,
+*:selected:focus text selection {
+  background-color: #@zed_selection@;
+  color: #@base05@;
+}
+
+/* Chrome */
+headerbar,
+.titlebar,
+headerbar.default-decoration {
+  background-color: #@zed_chrome@;
+  color: #@base05@;
+  border-color: #@zed_border@;
+  box-shadow: none;
+}
+
+window,
+window.background,
+.background {
+  background-color: #@zed_surface@;
+  color: #@base05@;
+}
+
+textview,
+textview text,
+.view,
+treeview.view,
+entry,
+spinbutton:not(.vertical),
+searchbar entry {
+  background-color: #@zed_canvas@;
+  color: #@base05@;
+}
+
+entry,
+spinbutton:not(.vertical) {
+  border: 1px solid #@zed_border@;
+}
+
+entry:focus {
+  border-color: #@base0D@;
+  box-shadow: inset 0 0 0 1px #@zed_focus_border@;
+}
+
+/* GTK 3 has no :focus-within and drops a whole rule over one unknown
+   selector, so this stays apart from entry:focus. */
+entry:focus-within,
+spinbutton:focus-within {
+  border-color: #@base0D@;
+  box-shadow: inset 0 0 0 1px #@zed_focus_border@;
+}
+
+/* These rules sit at USER priority, above libadwaita and the apps' own
+   styles, so OSD, circular and pill buttons (media controls, round icon
+   buttons, call-to-action pills) keep their theme look. Every button rule
+   carries the same :not() chain to keep specificity in step. */
+button:not(.osd):not(.circular):not(.pill) {
+  background-color: #@zed_chrome@;
+  color: #@base05@;
+  border: 1px solid #@zed_border@;
+  background-image: none;
+}
+
+button:not(.osd):not(.circular):not(.pill):hover {
+  background-color: #@zed_hover@;
+}
+
+button:not(.osd):not(.circular):not(.pill):active,
+button:not(.osd):not(.circular):not(.pill):checked,
+button:not(.osd):not(.circular):not(.pill).flat:checked {
+  background-color: #@zed_selected@;
+  color: #@base05@;
+}
+
+button:not(.osd):not(.circular):not(.pill).flat,
+button:not(.osd):not(.circular):not(.pill).titlebutton,
+headerbar button:not(.osd):not(.circular):not(.pill) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+button:not(.osd):not(.circular):not(.pill).flat:hover,
+headerbar button:not(.osd):not(.circular):not(.pill):hover {
+  background-color: #@zed_hover@;
+}
+
+button:not(.osd):not(.circular):not(.pill).suggested-action {
+  background-color: #@base0D@;
+  color: #@zed_canvas@;
+  border-color: #@base0D@;
+}
+
+/* A condition is a tinted wash plus its matching border, not a block. */
+button:not(.osd):not(.circular):not(.pill).destructive-action {
+  background-color: #@zed_error_bg@;
+  color: #@base08@;
+  border-color: #@zed_error_border@;
+}
+
+popover > contents,
+popover > arrow,
+menu,
+.menu,
+.context-menu {
+  background-color: #@zed_surface@;
+  color: #@base05@;
+  border: 1px solid #@zed_border@;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+tooltip,
+tooltip.background {
+  background-color: #@zed_surface@;
+  color: #@base05@;
+  border: 1px solid #@zed_border@;
+}
+
+separator,
+.separator {
+  background-color: #@zed_border_variant@;
+  color: #@zed_border_variant@;
+}
+
+/* Zed's tab bar: inactive tabs sit on the surface, the active one drops
+   through to the canvas.  The blue rule is the only accent. */
+notebook > header {
+  background-color: #@zed_surface@;
+  border-color: #@zed_border@;
+}
+
+notebook > header > tabs > tab {
+  color: #@base04@;
+  background-color: #@zed_surface@;
+  border-color: transparent;
+}
+
+notebook > header > tabs > tab:hover {
+  background-color: #@zed_hover@;
+}
+
+notebook > header > tabs > tab:checked {
+  color: #@base05@;
+  background-color: #@zed_canvas@;
+  box-shadow: inset 0 -2px #@base0D@;
+}
+
+tabbar,
+tabbar tabbox tab {
+  background-color: #@zed_surface@;
+  color: #@base04@;
+}
+
+tabbar tabbox tab:selected {
+  background-color: #@zed_canvas@;
+  color: #@base05@;
+  box-shadow: inset 0 -2px #@base0D@;
+}
+
+/* Scrollbars: Zed's #bfbdb64c thumb, no track chrome */
+scrollbar,
+scrollbar.overlay-indicator {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+scrollbar slider {
+  background-color: rgba(191, 189, 182, 0.30);
+  border: none;
+  min-width: 6px;
+  min-height: 6px;
+}
+
+scrollbar slider:hover {
+  background-color: #@base04@;
+}
+
+scrollbar slider:active {
+  background-color: #@base05@;
+}
+
+/* Indicators keep the accent */
+progressbar progress,
+levelbar block.filled,
+scale highlight,
+scale > trough > highlight {
+  background-color: #@base0D@;
+}
+
+scale > trough,
+progressbar trough {
+  background-color: #@zed_selected@;
+}
+
+check:checked,
+radio:checked,
+check:indeterminate,
+switch:checked {
+  background-color: #@base0D@;
+  color: #@zed_canvas@;
+  border-color: #@base0D@;
+}
+
+switch {
+  background-color: #@zed_selected@;
+}
+
+label.dim-label,
+.dim-label,
+.subtitle,
+.caption {
+  color: #@base04@;
+}
+
+label:disabled,
+button:disabled label,
+.dim-label:disabled {
+  color: #@zed_disabled@;
+}
+
+link,
+button.link,
+*:link {
+  color: #@base0D@;
+}
+
+/* Status is a tinted wash plus a matching border, as in Zed */
+infobar.error > revealer > box {
+  background-color: #@zed_error_bg@;
+  color: #@base08@;
+  border: 1px solid #@zed_error_border@;
+}
+
+infobar.warning > revealer > box {
+  background-color: #@zed_warning_bg@;
+  color: #@base0A@;
+  border: 1px solid #@zed_warning_border@;
+}
+
+infobar.info > revealer > box,
+infobar.question > revealer > box {
+  background-color: #@zed_info_bg@;
+  color: #@base0D@;
+  border: 1px solid #@zed_info_border@;
+}
+
+/* ── Thunar ────────────────────────────────────────────────────────
+   Laid out like Zed: menu and tool bars are the title bar (chrome), the
+   side pane is the project panel (surface), the file view is the editor
+   (canvas), the status bar is Zed's (chrome). Class names come from
+   Thunar 4.20's sources (thunar-window.c, thunar-location-buttons.c). */
+window.thunar menubar,
+window.thunar toolbar,
+window.thunar statusbar {
+  background-color: #@zed_chrome@;
+  color: #@base05@;
+}
+
+window.thunar toolbar {
+  border-bottom: 1px solid #@zed_border@;
+}
+
+window.thunar statusbar {
+  border-top: 1px solid #@zed_border@;
+  color: #@base04@;
+}
+
+window.thunar .sidebar,
+window.thunar .sidebar .view,
+window.thunar .sidebar scrolledwindow {
+  background-color: #@zed_surface@;
+  color: #@base05@;
+}
+
+window.thunar .sidebar {
+  border-right: 1px solid #@zed_border@;
+}
+
+window.thunar .sidebar .view:hover {
+  background-color: #@zed_hover@;
+}
+
+window.thunar .sidebar .view:selected {
+  background-color: #@zed_selected@;
+}
+
+window.thunar .standard-view,
+window.thunar .standard-view .view {
+  background-color: #@zed_canvas@;
+}
+
+/* Zed's rubber band is its text-selection wash with an accent edge. */
+window.thunar .view rubberband,
+window.thunar rubberband {
+  background-color: #@zed_selection@;
+  border: 1px solid #@base0D@;
+}
+
+window.thunar paned > separator {
+  background-color: #@zed_border@;
+}
+
+/* Path bar: flat crumbs, the current folder raised like Zed's breadcrumb */
+window.thunar .path-bar button:not(.osd):not(.circular):not(.pill).location-button {
+  background-color: transparent;
+  border-color: transparent;
+  color: #@base04@;
+}
+
+window.thunar .path-bar button:not(.osd):not(.circular):not(.pill).location-button:hover {
+  background-color: #@zed_hover@;
+  color: #@base05@;
+}
+
+window.thunar .path-bar button:not(.osd):not(.circular):not(.pill).location-button:checked {
+  background-color: #@zed_selected@;
+  color: #@base05@;
+}
+
+/* The unfocused half of a split view steps back, as Zed's inactive pane. */
+window.thunar .split-view-inactive-pane .view {
+  background-color: #@zed_surface@;
+}

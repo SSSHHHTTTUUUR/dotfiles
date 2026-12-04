@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 # Configuration
-readonly SCRIPT_VERSION="2.3"
+readonly SCRIPT_VERSION="3.0"
 SOURCE_DIR=$(dirname "$(realpath "$0")")
 RUN_ID=$(date +%F_%H-%M-%S)
 readonly SOURCE_DIR RUN_ID
@@ -20,6 +20,10 @@ readonly KEEP_RUNS=10
 # Nerd Fonts configuration
 readonly NERD_FONTS_VERSION="v3.3.0"
 readonly FONTS_DIR="$HOME/.local/share/fonts"
+
+# yay is built from this reviewed commit of aur.archlinux.org/yay.git (13.0.1-1),
+# not whatever HEAD is at install time. To bump: read the new PKGBUILD diff.
+readonly YAY_AUR_COMMIT="cb43f84828ab4f9700f7c6f9c6d7a923d4cfaff0"
 
 # Color codes
 readonly RED='\033[0;31m'
@@ -43,6 +47,9 @@ SKIP_DOCKER=false
 SKIP_AUR=false
 AUR_REQUESTED=false
 SKIP_NERDFONTS=false
+SKIP_SESSION=false
+SKIP_DEV=true
+WITH_DEV=false
 NO_PKG=false
 ASSUME_DEFAULTS=false
 FAILED_STEPS=()
@@ -54,6 +61,8 @@ source "$SOURCE_DIR/lib/logging.sh"
 source "$SOURCE_DIR/lib/utils.sh"
 # shellcheck source=lib/validation.sh
 source "$SOURCE_DIR/lib/validation.sh"
+# shellcheck source=lib/distro.sh
+source "$SOURCE_DIR/lib/distro.sh"
 
 # Source module files
 # shellcheck source=modules/dependencies.sh
@@ -70,6 +79,12 @@ source "$SOURCE_DIR/modules/firefox.sh"
 source "$SOURCE_DIR/modules/shell.sh"
 # shellcheck source=modules/configs.sh
 source "$SOURCE_DIR/modules/configs.sh"
+# shellcheck source=modules/fedora.sh
+source "$SOURCE_DIR/modules/fedora.sh"
+# shellcheck source=modules/session.sh
+source "$SOURCE_DIR/modules/session.sh"
+# shellcheck source=modules/dev.sh
+source "$SOURCE_DIR/modules/dev.sh"
 
 trap 'on_error $? $LINENO' ERR
 
@@ -87,7 +102,9 @@ OPTIONS:
     -v, --verbose       Enable verbose output
     --defaults          Answer every question with its default (never reboots)
                         and pass --noconfirm to pacman/yay; required when stdin
-                        is not a terminal
+                        is not a terminal. AUR packages are then built from
+                        the AUR's current PKGBUILD unreviewed: add --skip-aur
+                        to avoid that
     --skip-deps         Skip dependency installation
     --skip-aur          Skip AUR packages (wlogout)
     --skip-yay          Skip yay installation
@@ -96,9 +113,14 @@ OPTIONS:
     --skip-configs      Skip config file copying
     --skip-docker       Skip Docker installation
     --skip-nerdfonts    Skip Nerd Fonts installation
+    --skip-session      Skip system services, logind and the display manager
     --skip-reboot       Skip reboot prompt
+    --with-dev          Also install the development profile (Zed, Codex CLI,
+                        the Codex ACP adapter, direnv; Docker's default
+                        becomes yes)
     --no-pkg            Skip everything that needs a package manager (deps,
                         yay, Docker); enabled automatically without pacman
+                        or, on Fedora, without dnf
     --only-deps         Only install dependencies
     --only-yay          Only install yay
     --only-firefox      Only setup Firefox
@@ -107,6 +129,8 @@ OPTIONS:
     --only-aur          Only install AUR packages (needs yay)
     --only-docker       Only install Docker
     --only-nerdfonts    Only install Nerd Fonts
+    --only-session      Only system services, logind and the display manager
+    --only-dev          Only the development profile (and Docker)
 
 DOCKER INSTALLATION:
     The Docker setup includes:
@@ -132,6 +156,7 @@ EXAMPLES:
     $0 --only-firefox       # Only setup Firefox
     $0 --no-pkg             # Configs, Firefox, fonts, shell only
     $0 --defaults --skip-docker  # Unattended run (e.g. in a container)
+    $0 --with-dev           # Desktop plus Zed, Codex and the ACP adapter
 
 EOF
 }
@@ -178,6 +203,16 @@ parse_arguments() {
             --skip-nerdfonts)
                 SKIP_NERDFONTS=true
                 ;;
+            --skip-session)
+                SKIP_SESSION=true
+                ;;
+            --with-dev)
+                SKIP_DEV=false
+                WITH_DEV=true
+                ;;
+            --skip-dev)
+                SKIP_DEV=true
+                ;;
             --skip-reboot)
                 SKIP_REBOOT=true
                 ;;
@@ -192,6 +227,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-yay)
                 SKIP_AUR=true
@@ -202,6 +238,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-firefox)
                 SKIP_AUR=true
@@ -212,6 +249,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-shell)
                 SKIP_AUR=true
@@ -222,6 +260,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-configs)
                 SKIP_AUR=true
@@ -232,6 +271,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-docker)
                 SKIP_AUR=true
@@ -242,6 +282,7 @@ parse_arguments() {
                 SKIP_CONFIGS=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-aur)
                 AUR_REQUESTED=true
@@ -253,6 +294,7 @@ parse_arguments() {
                 SKIP_DOCKER=true
                 SKIP_NERDFONTS=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
                 ;;
             --only-nerdfonts)
                 SKIP_AUR=true
@@ -263,6 +305,32 @@ parse_arguments() {
                 SKIP_CONFIGS=true
                 SKIP_DOCKER=true
                 SKIP_REBOOT=true
+                SKIP_SESSION=true
+                ;;
+            --only-session)
+                SKIP_AUR=true
+                SKIP_DEPS=true
+                SKIP_YAY=true
+                SKIP_FIREFOX=true
+                SKIP_SHELL=true
+                SKIP_CONFIGS=true
+                SKIP_DOCKER=true
+                SKIP_NERDFONTS=true
+                SKIP_REBOOT=true
+                SKIP_DEV=true
+                ;;
+            --only-dev)
+                SKIP_AUR=true
+                SKIP_DEPS=true
+                SKIP_YAY=true
+                SKIP_FIREFOX=true
+                SKIP_SHELL=true
+                SKIP_CONFIGS=true
+                SKIP_NERDFONTS=true
+                SKIP_REBOOT=true
+                SKIP_SESSION=true
+                SKIP_DEV=false
+                WITH_DEV=true
                 ;;
             *)
                 log_error "Unknown option: $1"
@@ -308,10 +376,12 @@ main() {
     run_step yay install_yay
     run_step aur install_aur_packages
     run_step docker setup_docker
+    run_step dev setup_dev
     run_step nerdfonts setup_nerdfonts
     run_step firefox setup_firefox
     run_step shell change_shell
     run_step configs copy_configs
+    run_step session setup_session
 
     if [[ "$DRY_RUN" == false ]]; then
         prune_old "$LOG_DIR" "$KEEP_RUNS" 'install_*.log'

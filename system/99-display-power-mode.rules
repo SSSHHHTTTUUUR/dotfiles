@@ -1,0 +1,4 @@
+# Edge-triggered off the charger: one uevent, one modeset, no timer.
+# Scoped to chargers because the battery emits a change event on every percent.
+# USB matches the UCSI (USB-C) supplies that on-ac also counts.
+SUBSYSTEM=="power_supply", ACTION=="change", ATTR{type}=="Mains|USB*", RUN+="/usr/bin/systemctl --no-block restart display-power-mode.service"

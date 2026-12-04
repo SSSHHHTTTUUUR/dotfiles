@@ -60,10 +60,19 @@ grep -q 'stdin is not a terminal' "$work/refused.log" ||
 pass "non-terminal stdin without --defaults is refused"
 
 args=(--defaults --skip-shell)
+# Fedora has dnf, so a real run here would install the desktop. This job
+# checks configs. A separate dry run below checks that Fedora would use dnf.
+fedora=false
+[[ -f /etc/fedora-release ]] && fedora=true
 
 # --- Dry run changes nothing
 
 install dry.log --dry-run "${args[@]}" || fail "dry run exited $?"
+if [[ $fedora == true ]]; then
+    grep -q 'DRY-RUN: Would run dnf install' "$work/dry.log" ||
+        fail "Fedora dry run did not plan a dnf install"
+    pass "Fedora dry run plans dnf install"
+fi
 [[ ! -e $HOME/.config/kitty && ! -e $HOME/.local/bin ]] ||
     fail "dry run wrote configs or scripts"
 [[ $(<"$profile/user.js") == 'user_pref("ci.keep", true);' ]] ||
@@ -72,10 +81,18 @@ pass "dry run changes nothing"
 
 # --- Real run
 
+if [[ $mode == no-pkg && $fedora == true ]]; then
+    args+=(--no-pkg)
+fi
+
 install first.log "${args[@]}" || fail "install.sh exited $?"
-if [[ $mode == no-pkg ]]; then
+if [[ $mode == no-pkg && $fedora == false ]]; then
     grep -q 'pacman not found' "$work/first.log" ||
         fail "no pacman, yet the package steps were not skipped"
+fi
+if [[ $mode == no-pkg && $fedora == true ]]; then
+    grep -q 'Skipping dependency installation' "$work/first.log" ||
+        fail "Fedora --no-pkg did not skip package installation"
 fi
 pass "install.sh exits 0"
 
@@ -92,6 +109,10 @@ if grep -rnE '@(base0[0-9A-F]|zed_[a-z_]+)@' "$HOME/.config"; then
 fi
 grep -q '@DEFAULT_AUDIO_SINK@' "$HOME/.config/hypr/hyprland.lua" ||
     fail "wpctl's @DEFAULT_AUDIO_SINK@ was substituted"
+if grep -nE '@(monitors|terminal|file_manager|launcher|browser|messenger|kb_layout|kb_options|lid_switch_binds|extra_config|cursor_size|cursor_theme)@' \
+    "$HOME/.config/hypr/hyprland.lua"; then
+    fail "host-profile placeholders left unrendered"
+fi
 pass "theme placeholders rendered, others kept"
 
 for script in "$repo"/bin/*; do

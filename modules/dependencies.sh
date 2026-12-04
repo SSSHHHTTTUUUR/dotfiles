@@ -10,6 +10,16 @@ install_dependencies() {
 
     log_info "Checking dependencies..."
 
+    if [[ "$DISTRO" == fedora ]]; then
+        install_fedora_packages
+        return $?
+    fi
+
+    if [[ "$DISTRO" != arch ]]; then
+        log_error "Package installation supports Fedora and Arch. This system is $DISTRO."
+        return 1
+    fi
+
     if ! command -v pacman &> /dev/null; then
         log_error "pacman not found. This script requires Arch Linux."
         exit 1
@@ -86,6 +96,11 @@ install_aur_packages() {
         return 0
     fi
 
+    if [[ "$DISTRO" != arch ]]; then
+        log_info "AUR packages are an Arch step; wlogout comes from the distro repos on $DISTRO"
+        return 0
+    fi
+
     local packages=("wlogout")
 
     if [[ "$SKIP_YAY" == true ]] && ! command -v yay &> /dev/null; then
@@ -112,6 +127,9 @@ install_aur_packages() {
         return 0
     fi
 
+    # Interactive yay offers the PKGBUILD diffs. --defaults skips them and builds
+    # whatever the AUR has now; a deliberate trade for unattended runs (CI),
+    # documented in --help with --skip-aur as the way out.
     local yay_flags=(--needed)
     [[ "$ASSUME_DEFAULTS" == true ]] && yay_flags+=(--noconfirm)
 

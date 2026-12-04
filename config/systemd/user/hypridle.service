@@ -1,0 +1,15 @@
+[Unit]
+Description=Hyprland idle daemon
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+# on-ac and wake-displays are installed to /usr/local/bin. A user manager
+# does not search ~/.local/bin.
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=hypridle
+Restart=always
+RestartSec=2
+Slice=session.slice
+# Keep hyprlock alive when hypridle restarts.
+KillMode=process

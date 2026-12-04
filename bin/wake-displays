@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+# Wake only visible outputs. Turning every panel on before checking the lid
+# can briefly show frames on the internal panel while the lid is closed.
+# Internal panels are recognised by their connector, eDP-*.
+set -eu
+
+if ! outputs=$(hyprctl -j monitors 2>/dev/null); then
+    exit 0
+fi
+
+if grep -qs closed /proc/acpi/button/lid/*/state; then
+    for action in off on; do
+        if [ "$action" = off ]; then
+            filter='test("^eDP-[0-9]+$")'
+        else
+            filter='test("^eDP-[0-9]+$") | not'
+        fi
+        monitors=$(jq -c ".[] | .name | strings | select($filter)" <<<"$outputs")
+        while IFS= read -r monitor; do
+            [ -n "$monitor" ] || continue
+            hyprctl dispatch "hl.dsp.dpms({ action = \"$action\", monitor = $monitor })"
+        done <<<"$monitors"
+    done
+else
+    hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
+fi

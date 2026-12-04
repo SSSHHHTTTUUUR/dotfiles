@@ -1,109 +1,119 @@
 # Dotfiles for Hyprland
 
 <p align="center">
-  <a href="https://github.com/Shturmill/dotfiles/stargazers">
-    <img src="https://img.shields.io/github/stars/Shturmill/dotfiles?style=for-the-badge&color=blue">
+  <a href="https://github.com/SSSHHHTTTUUUR/dotfiles/stargazers">
+    <img src="https://img.shields.io/github/stars/SSSHHHTTTUUUR/dotfiles?style=for-the-badge&color=blue">
   </a>
-  <a href="https://github.com/Shturmill/dotfiles/commits/main">
-    <img src="https://img.shields.io/github/last-commit/Shturmill/dotfiles?style=for-the-badge&color=blue">
+  <a href="https://github.com/SSSHHHTTTUUUR/dotfiles/commits/main">
+    <img src="https://img.shields.io/github/last-commit/SSSHHHTTTUUUR/dotfiles?style=for-the-badge&color=blue">
   </a>
 </p>
 
-**This repository contains the author's personal configuration files for Hyprland and related applications, along with an automated installation script.**
+**Personal Hyprland desktop for Fedora, with the same installer still able to set up Arch.** Configs are the current ones from the Nix setup (Lua session, Zed Ayu Dark, supervised clipboard and idle units), applied with files, packages and systemd instead of Nix.
 
 ![Screenshot](data/screenshot.png)
 
-## Requirements
+Nix is not required.
 
-- Arch Linux or an Arch-based distro: packages are installed with `pacman` and `yay`.
-  Without `pacman` the installer switches to `--no-pkg` and only copies configs,
-  Firefox settings, fonts and the shell.
-- A Hyprland release with the Lua config API: the session loads `hyprland.lua`.
-- systemd: Docker, hypridle's suspend and wlogout call `systemctl`.
-- `sudo` for the package, Docker and shell steps.
-- `~/.local/bin` on `PATH`: helper scripts from `bin/` are installed there.
+## Install Fedora, then the desktop
 
-## What gets installed
-
-| Step | What it does | Skip with |
-|------|--------------|-----------|
-| Dependencies | `sudo pacman -Syu` (full system upgrade), then Hyprland, Kitty, Waybar, Wofi, Mako, Satty, Hyprlock/Hypridle, Thunar, Zed, Firefox, Chromium, Telegram, fish, JetBrains Mono (plain and Nerd Font), qt5ct/Kvantum and utilities | `--skip-deps` |
-| yay + AUR | Builds `yay`, installs `wlogout` from the AUR | `--skip-yay`, `--skip-aur` |
-| Docker | docker, compose, buildx, `docker.service`; adding you to the `docker` group is asked separately (default no) | `--skip-docker` |
-| Nerd Fonts | Selected fonts into `~/.local/share/fonts` | `--skip-nerdfonts` |
-| Firefox | Writes `firefox.txt` into the profile's `user.js` | `--skip-firefox` |
-| Shell | Changes the login shell to fish | `--skip-shell` |
-| Configs | `config/*` into `~/.config`, `bin/*` into `~/.local/bin` | `--skip-configs` |
-| Reboot | Offers a reboot at the end | `--skip-reboot` |
-
-Each step asks before acting. `--only-<step>` runs a single step, `--no-pkg`
-skips every step that needs a package manager, and `--defaults` answers every
-question with its default (never reboots) for unattended runs. Full list:
-`./install.sh --help`.
-
-## Installation
+1. Install [Fedora 45](https://fedoraproject.org/) (the current stable release) from the Everything netinstall and pick the minimal environment. Do not install a desktop environment.
+2. Create your user, give it `sudo`, and log in on a TTY.
+3. Clone and run:
 
 ```bash
-git clone https://github.com/Shturmill/dotfiles
+git clone https://github.com/SSSHHHTTTUUUR/dotfiles
 cd dotfiles
 ./install.sh --dry-run   # preview, changes nothing
 ./install.sh
 ```
 
-### After installing
+The package step uses DNF5. Fedora 45 does not ship Hyprland, so that step offers the COPR the [Hyprland wiki](https://wiki.hypr.land/Getting-Started/Installation/) names for Fedora, `lionheartp/Hyprland` (Hyprland 0.57.x, which speaks the Lua session). The rest of the required set is official RPMs, including `NetworkManager-wifi` for a minimal install. Answer yes to the display-manager question: greetd on VT 1 starts Hyprland on the next boot. Reboot, sign in at tuigreet.
 
-Edit `~/.config/hypr/hyprland.lua`:
+Satty and the Bibata cursor theme are optional: the installer adds them when an enabled repo has them, and warns when it does not. The annotate shortcut and the cursor name stay in the config either way. Telegram is the `Super+T` binding and has no Fedora RPM in this installer; install that client yourself if you use the binding.
 
-- Monitor lines are hardcoded for the author's two displays: `HDMI-A-1` at
-  `3440x1440@100` and `eDP-1` at `2560x1600@120`, scale 1.25. Replace them with
-  your own outputs (`hyprctl monitors` lists the names).
-- The lid-switch binds only switch `eDP-1` off, so a closed lid with HDMI
-  attached stays in clamshell mode. Their comment refers to the NixOS setup
-  (`HandleLidSwitch=lock`); the installer does not touch logind, so on Arch
-  closing the lid suspends the laptop. Add a drop-in in
-  `/etc/systemd/logind.conf.d/` with `HandleLidSwitch=lock` if you want the
-  NixOS behaviour.
+Arch is the same command. There the package step is `pacman` plus `yay` for `wlogout`, and the installer does not replace a display manager you already have.
 
-### Re-running the installer
+`--defaults` answers every question with its default and never reboots. It needs a terminal or it refuses to run, and the system steps need passwordless `sudo` (a normal interactive run prompts instead).
 
-- Configs are updated file by file. Files that were removed from this repository stay in `~/.config` until you delete them, as do files you added yourself (e.g. a local `monitors.conf`).
-- Firefox settings go to the profile's `user.js`. Removing a line from `firefox.txt` does not revert that setting: Firefox already copied its value into `prefs.js`, so reset it in `about:config`.
-- Pass one `--only-*` flag at a time; combining two runs nothing.
+## What gets installed
+
+| Step | What it does | Skip with |
+|------|--------------|-----------|
+| Dependencies | Hyprland, Kitty, Waybar, Wofi, Mako, Hyprlock/Hypridle, Thunar, Firefox, fish, portals, PipeWire, NetworkManager, Bluetooth, power-profiles-daemon, greetd and the fonts the theme names. Satty and Bibata when the repos have them. Fedora: `dnf`, and the Hyprland COPR when the official repos do not have Hyprland. Arch: `pacman -Syu` first, because Arch does not allow partial upgrades | `--skip-deps` |
+| yay + AUR | Arch only. Builds `yay` from a pinned commit, installs `wlogout` | `--skip-yay`, `--skip-aur` |
+| Docker | Asked separately, default no. Fedora installs `moby-engine`; adding you to the `docker` group is a second question, default no | `--skip-docker` |
+| Development | Off unless requested. Zed, Codex CLI, the Codex ACP adapter, direnv, fzf, ripgrep and (with the Docker step) Docker. No API keys are written | `--with-dev` to turn it on |
+| Nerd Fonts | Extra fonts into `~/.local/share/fonts`. JetBrainsMono Nerd Font is installed with the Fedora package step even when this menu is declined, because the theme names it | `--skip-nerdfonts` |
+| Firefox | Writes `firefox.txt` into the profile's `user.js` | `--skip-firefox` |
+| Shell | Changes the login shell to fish | `--skip-shell` |
+| Configs | `config/*` into `~/.config`, `bin/*` into `~/.local/bin`, palette and host profile filled in | `--skip-configs` |
+| Session | `/usr/local/bin` copies of the power helpers, the refresh-rate unit and udev rule, logind lid lock, PipeWire, and greetd on Fedora. SELinux stays enforcing; `restorecon` is run on the files this step writes | `--skip-session` |
+| Reboot | Offers a reboot at the end | `--skip-reboot` |
+
+`--only-<step>` runs one step. `--no-pkg` skips every step that needs a package manager. `./install.sh --help` lists them.
+
+Re-running the installer updates packages and replaces managed configs. It is safe to run again after a `git pull`.
+
+## After installing
+
+Monitors, the lid panel and device rules are not in the shared config. Hyprland's own defaults cover every output until you add a host profile.
+
+```bash
+cp profiles/host.env.example profiles/host.env
+# edit profiles/host.env, then:
+./install.sh --only-configs
+```
+
+`~/.config/dotfiles/host.env` is read as well, and survives a fresh clone. `profiles/host.env` is gitignored.
+
+`hyprctl monitors` prints connector names. A laptop sets `LID_SWITCH_BINDS` so closing the lid turns that panel off and leaves an external monitor up. Logind is set to lock on lid close rather than suspend; the drop-in is `/etc/systemd/logind.conf.d/hyprland-lid.conf`.
+
+Keyboard layout defaults to `us,ru` with Alt+Shift. Change `KB_LAYOUT` and `KB_OPTIONS` in the host profile.
+
+### Development profile
+
+```bash
+./install.sh --with-dev
+```
+
+Zed comes from Zed's installer, Codex CLI from OpenAI's installer, and `@agentclientprotocol/codex-acp` is installed into `~/.local`. Zed's settings gain `trust_all_worktrees: false` and a `codex` agent entry when `codex-acp` is on `PATH`. Sign in with `codex` afterwards. The first Codex thread inside Zed can also install the adapter from Zed's ACP registry if the npm package was skipped.
+
+Docker stays a separate confirmation. `--with-dev` only changes its default to yes.
 
 ### Backups and restoring
 
-Every file the installer replaces is backed up to `~/.dotfiles_backups`:
+Every file the installer replaces is copied to `~/.dotfiles_backups`:
 
-- `~/.dotfiles_backups/<run>/`: the files replaced by that run; the last 10 runs are kept.
-- `~/.dotfiles_backups/original/`: the first version of every replaced file, i.e. your own configs from before the installer ran. Never pruned.
-- `~/.dotfiles_backups/original/legacy/`: backup runs of installer 2.1 and older, moved here on the first run of a newer one. Never pruned.
+- `~/.dotfiles_backups/<run>/`: that run. The last 10 runs are kept.
+- `~/.dotfiles_backups/original/`: the first version of every replaced file. Never pruned.
+- `~/.dotfiles_backups/original/legacy/`: backup runs of installer 2.1 and older. Never pruned.
 
-To undo the installer, copy the files from `original/` back into `~/.config`.
+System files it replaces (`/etc/greetd/config.toml`, the logind drop-in, the udev rule) are stored under that run's `system/` directory.
 
-## Hyprland configuration
+To undo a config, copy it back from `original/` into `~/.config`. Firefox settings live in the profile's `user.js`. Removing a line from `firefox.txt` does not revert a value Firefox already copied into `prefs.js`; reset that one in `about:config`.
 
-The session loads `config/hypr/hyprland.lua`, written against Hyprland's Lua
-API (`hl.monitor`, `hl.bind`, ...): monitors, autostart, environment, appearance,
-input, keybindings and window rules.
+Pass one `--only-*` flag at a time; combining two runs nothing.
+
+## Desktop
+
+The session loads `config/hypr/hyprland.lua` (Hyprland 0.55 or newer, Lua API). Colours are `@base05@` and `@zed_*@` placeholders filled from `lib/palette.env`, the Zed Ayu Dark palette. `legacy/hyprland.conf` is the old Hyprlang file and is not installed. If an older installer left `~/.config/hypr/hyprland.conf` behind, delete it: a Hyprland without the Lua API would load that file instead.
 
 | File | Purpose |
 |------|---------|
-| `hypridle.conf` | Idle timeouts; `on-ac` picks the action for the current power source. |
-| `hyprlock.conf` | Lock screen. |
+| `hyprland.lua` | Monitors, autostart, input, binds, window rules |
+| `hypridle.conf` | Dim, lock, screen off, suspend. `on-ac` picks the power source |
+| `hyprlock.conf` | Lock screen |
+| `gtk-3.0`, `gtk-4.0`, `gtk-2.0` | Zed Ayu Dark for GTK |
+| `systemd/user/` | hypridle and the cliphist watchers, started from the Lua session |
 
-Colours are written as `@base05@`-style placeholders, filled from
-`lib/palette.env` when the installer copies the config.
+`on-ac`, `wake-displays` and `display-power-mode` are also copied to `/usr/local/bin`, because the user service manager does not search `~/.local/bin`. The internal panel drops to the mode nearest 60 Hz on battery and returns to its highest rate on AC. A udev rule and a system-sleep hook re-apply that.
 
-`legacy/hyprland.conf` is the earlier Hyprlang version of the same setup, kept
-for reference; the installer does not copy it. Installers before 2.3 put it in
-`~/.config/hypr/`: delete `~/.config/hypr/hyprland.conf` there, a Hyprland
-without the Lua API would load it instead.
+Waybar's workspace click still sends a hyprlang dispatcher. Hyprland's Lua config rejects it, so a click does nothing until Waybar itself speaks Lua. Keyboard workspace binds work. The same is true of a few wofi options that need a patched wofi (`key_delete`, uniform rows, Right to expand). Unpatched distro builds run without those.
 
-Other configs in `config/`: Kitty, Waybar, Wofi, Mako, Satty, wlogout.
-Helper scripts in `bin/`: `on-ac`, `display-power-mode`, `cliphist-wofi`,
-`zed-recent-projects`.
+PipeWire, the portals (`hyprland` plus `gtk` for the file chooser) and polkit's agent are started with the session. SELinux is left enforcing.
 
-## Key Bindings
+## Key bindings
 
 | Shortcut | Action |
 |------------|----------|
@@ -113,9 +123,8 @@ Helper scripts in `bin/`: `on-ac`, `display-power-mode`, `cliphist-wofi`,
 | `Super + E` | File manager (Thunar) |
 | `Super + R` | Launcher (`zed-recent-projects`, Wofi) |
 | `Super + C` | Close window |
-| `Super + M` | Exit Hyprland |
 | `Super + L` | Lock (`hyprlock`) |
-| `Super + Escape` | Session menu (`wlogout`) |
+| `Super + Escape` | Session menu (`wlogout`: lock, suspend, logout, reboot, shutdown) |
 | `Super + V` | Clipboard history (`cliphist-wofi`) |
 | `Super + Shift + V` | Toggle floating |
 | `Super + P` | Toggle pseudo-tile |
@@ -134,5 +143,4 @@ Helper scripts in `bin/`: `on-ac`, `display-power-mode`, `cliphist-wofi`,
 | `Super + Shift + C` | Pick a colour (`hyprpicker`) |
 | Media keys | Volume (5% steps), mute, mic mute, brightness (10% steps), player controls |
 
-Media and volume keys need no modifier; the player controls keep working on the
-lock screen.
+Media and volume keys need no modifier; the player controls keep working on the lock screen.

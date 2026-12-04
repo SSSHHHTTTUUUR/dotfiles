@@ -1,0 +1,6 @@
+[Unit]
+Description=Match the internal panel refresh rate to the power source
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/display-power-mode

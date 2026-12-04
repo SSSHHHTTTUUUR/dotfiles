@@ -1,0 +1,11 @@
+[Unit]
+Description=Clipboard history (images)
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=wl-paste --type image --watch cliphist -max-items 100 store
+Restart=always
+RestartSec=2
+Slice=session.slice

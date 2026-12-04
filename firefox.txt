@@ -7,10 +7,13 @@ user_pref("extensions.pocket.enabled", false);
 user_pref("extensions.pocket.site", "");
 user_pref("extensions.pocket.oAuthConsumerKey", "");
 
-//disaibling the hint of fullscreen and animation
+//disabling the fullscreen animation; the "now fullscreen" warning stays on,
+//it is the only sign a page has hidden the real address bar
 user_pref("full-screen-api.transition-duration.enter", "0");
 user_pref("full-screen-api.transition-duration.leave", "0");
-user_pref("full-screen-api.warning.timeout", 0);
+//the Firefox default, set explicitly: older versions of this file set 0, and
+//prefs.js keeps that value after the line is dropped from user.js
+user_pref("full-screen-api.warning.timeout", 3000);
 
 //turning on tracker protection
 user_pref("privacy.trackingprotection.enabled", true);

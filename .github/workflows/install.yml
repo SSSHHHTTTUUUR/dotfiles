@@ -2,6 +2,9 @@ name: install
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 # Runs install.sh for real, as a fresh non-root user, and checks the result
 # with .github/scripts/test-install.sh. No systemd in a container, so the
 # Docker and shell steps are not covered (both are skipped or default to no).

@@ -1,2 +1,5 @@
 # Screenshots saved into whatever directory hyprshot was started from
 /*_hyprshot.png
+
+# Machine profile. Copy profiles/host.env.example and fill it in.
+profiles/host.env
