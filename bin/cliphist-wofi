@@ -22,7 +22,7 @@ set -o pipefail
 # space.
 #
 # Shift+Delete (key_delete) and per-row heights (uniform_rows=false) come from
-# wofi patches carried by the NixOS config (modules/desktop.nix); a stock wofi
+# Wofi patches in system/wofi/patches; a stock build
 # ignores both options, so there rows only get picked, not removed.
 
 menu=$(cat <<'AWK'
@@ -105,11 +105,17 @@ done
 mapfile -t ids <"$work/ids"
 
 # Clipboard text is not markup, and the search matches the label, not
-# the thumbnail path in front of it. key_delete is the wofi patch in
-# modules/desktop.nix: each removed row prints "-<line>".
+# the thumbnail path in front of it. The patched Wofi prints each removed
+# row as "-<line>".
 # Escape exits 1, but rows removed before it still count.
+wofi_cmd=wofi
+prompt=Clipboard
+if [[ -x $HOME/.local/libexec/dotfiles/wofi ]]; then
+  wofi_cmd="$HOME/.local/libexec/dotfiles/wofi"
+  prompt="Clipboard · Shift+Del removes"
+fi
 out=$(
-  wofi --dmenu --prompt "Clipboard · Shift+Del removes" --no-custom-entry \
+  "$wofi_cmd" --dmenu --prompt "$prompt" --no-custom-entry --allow-images \
     -D dmenu-print_line_num=true -D parse_search=true \
     -D allow_markup=false -D image_size=56 -D height=600 \
     -D uniform_rows=false -D key_delete=Shift-Delete <"$work/menu"
@@ -135,5 +141,6 @@ fi
 
 # Escape picks nothing; never hand wl-copy an empty clipboard.
 [[ -n $pick ]] || exit 0
-printf '%s\t\n' "$pick" | cliphist decode | wl-copy
+printf '%s\t\n' "$pick" | cliphist decode >"$work/selection"
+wl-copy <"$work/selection"
 

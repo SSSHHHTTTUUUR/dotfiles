@@ -47,8 +47,8 @@ window {
 /* wofi names both the list rows and the action rows "#entry", and an open
    entry is one list row holding its actions. Rows only carry the divider,
    which stays outside the rounded highlight; the highlight sits on what a row
-   shows. An open row (".expanded", set by the wofi patch in
-   a wofi patch this repo does not build) takes none, its selected action is the cursor. */
+   shows. An open row (".expanded", set by the Wofi patch) leaves the
+   highlight to its selected action. */
 #inner-box > flowboxchild {
     padding: 2px 0;
     background-color: transparent;

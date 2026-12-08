@@ -1,0 +1,120 @@
+--- a/src/wofi.c
++++ b/src/wofi.c
+@@ -571,8 +571,33 @@
+ static void expand(GtkExpander* expander, gpointer data) {
+ 	(void) data;
+ 	GtkWidget* box = gtk_bin_get_child(GTK_BIN(expander));
+-	resize_expander = !gtk_expander_get_expanded(expander);
++	// One entry open at a time: resize_expander is a single flag, and closing
++	// one of two open entries would let widget_allocate pin the other's height.
++	static GtkWidget* expanded_entry = NULL;
++	bool opening = !gtk_expander_get_expanded(expander);
++	if(opening && expanded_entry != NULL) {
++		g_signal_emit_by_name(expanded_entry, "activate");
++	}
++	expanded_entry = opening ? GTK_WIDGET(expander) : NULL;
++	resize_expander = opening;
+ 	gtk_widget_set_visible(box, resize_expander);
++	// Marks the open row for style.css: the row now holds its actions too, so it
++	// must not take the selection highlight as a whole.
++	GtkStyleContext* style = gtk_widget_get_style_context(gtk_widget_get_parent(GTK_WIDGET(expander)));
++	if(opening) {
++		gtk_style_context_add_class(style, "expanded");
++	} else {
++		gtk_style_context_remove_class(style, "expanded");
++	}
++}
++
++// Keyboard focus selects an action row; drop that selection once focus leaves
++// the list, or Return on the app row would still launch the last action.
++static void action_focus(GtkContainer* box, GtkWidget* child, gpointer data) {
++	(void) data;
++	if(child == NULL) {
++		gtk_list_box_unselect_all(GTK_LIST_BOX(box));
++	}
+ }
+ 
+ static void update_surface_size(void) {
+@@ -689,6 +714,7 @@
+ 		gtk_widget_set_name(exp_box, "expander-box");
+ 		gtk_list_box_set_activate_on_single_click(GTK_LIST_BOX(exp_box), single_click);
+ 		g_signal_connect(exp_box, "row-activated", G_CALLBACK(activate_item), NULL);
++		g_signal_connect(exp_box, "set-focus-child", G_CALLBACK(action_focus), NULL);
+ 		gtk_container_add(GTK_CONTAINER(parent), exp_box);
+ 		for(size_t count = 1; count < node->action_count; ++count) {
+ 			if(node->builder == NULL) {
+@@ -1227,13 +1253,74 @@
+ 	gtk_widget_child_focus(window, GTK_DIR_DOWN);
+ }
+ 
++// The expander of the selected entry in a vertical list, or NULL when the
++// entry has a single action or the list runs horizontally.
++static GtkExpander* get_selected_expander(void) {
++	if(outer_orientation != GTK_ORIENTATION_VERTICAL) {
++		return NULL;
++	}
++	GList* children = gtk_flow_box_get_selected_children(GTK_FLOW_BOX(inner_box));
++	GtkWidget* child = children == NULL ? NULL : gtk_bin_get_child(GTK_BIN(children->data));
++	g_list_free(children);
++	return GTK_IS_EXPANDER(child) ? GTK_EXPANDER(child) : NULL;
++}
++
++// Focusing a widget scrolls the list to its allocation. Right after an entry
++// opens or closes that allocation is stale: hidden actions have none, which
++// scrolls to the top of the list, and a closed row still has its open height.
++// So focus waits for the widget's next allocation, then an idle, by which the
++// scrolled window has taken the new size too. An open entry focuses its first
++// action, a no-op once one has focus; a closed one focuses its row.
++static gboolean focus_idle(gpointer data) {
++	GtkWidget* widget = data;
++	if(GTK_IS_LIST_BOX(widget)) {
++		gtk_widget_child_focus(widget, GTK_DIR_RIGHT);
++	} else {
++		gtk_widget_grab_focus(widget);
++	}
++	g_object_unref(widget);
++	return G_SOURCE_REMOVE;
++}
++
++static void focus_allocated(GtkWidget* widget, GdkRectangle* allocation, gpointer data) {
++	(void) allocation;
++	(void) data;
++	g_signal_handlers_disconnect_by_func(widget, focus_allocated, NULL);
++	g_idle_add(focus_idle, g_object_ref(widget));
++}
++
++static void focus_after_allocate(GtkWidget* widget) {
++	g_signal_handlers_disconnect_by_func(widget, focus_allocated, NULL);
++	g_signal_connect_after(widget, "size-allocate", G_CALLBACK(focus_allocated), NULL);
++}
++
+ static void move_left(void) {
+ 	user_moved = true;
++	// In a vertical list Left closes the open entry and returns to its row.
++	GtkExpander* expander = get_selected_expander();
++	if(expander != NULL && gtk_expander_get_expanded(expander)) {
++		focus_after_allocate(gtk_widget_get_parent(GTK_WIDGET(expander)));
++		g_signal_emit_by_name(expander, "activate");
++		return;
++	}
+ 	gtk_widget_child_focus(window, GTK_DIR_LEFT);
+ }
+ 
+ static void move_right(void) {
+ 	user_moved = true;
++	// In a vertical list Right opens the selected entry, from the search bar
++	// too, and moves into its actions so Up/Down walk them and Return runs one.
++	GtkExpander* expander = get_selected_expander();
++	if(expander != NULL) {
++		GtkWidget* box = gtk_bin_get_child(GTK_BIN(expander));
++		if(gtk_expander_get_expanded(expander)) {
++			gtk_widget_child_focus(box, GTK_DIR_RIGHT);
++		} else {
++			focus_after_allocate(box);
++			g_signal_emit_by_name(expander, "activate");
++		}
++		return;
++	}
+ 	if(outer_orientation == GTK_ORIENTATION_HORIZONTAL) {
+ 		if(gtk_widget_has_focus(entry) || gtk_widget_has_focus(scroll)) {
+ 			select_idx(1);

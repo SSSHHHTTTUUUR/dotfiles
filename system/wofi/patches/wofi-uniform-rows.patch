@@ -1,0 +1,34 @@
+--- a/src/wofi.c
++++ b/src/wofi.c
+@@ -114,6 +114,7 @@
+ static bool pre_display_exec = false;
+ static bool single_click = false;
+ static bool hide_search = false;
++static bool uniform_rows = true;
+ static char* stylesheet = NULL;
+ static GdkModifierType shift_mask = GDK_SHIFT_MASK;
+ static GdkModifierType ctrl_mask = GDK_CONTROL_MASK;
+@@ -668,6 +669,15 @@
+ 		return;
+ 	}
+ 
++	// uniform_rows=false leaves every row at its own height, for lists mixing
++	// one-line text with tall images; max_height then only sizes a page.
++	if(!uniform_rows) {
++		if(max_height == 0) {
++			max_height = allocation->height;
++		}
++		return;
++	}
++
+ 	if(max_height > 0) {
+ 		if(allocation->height > max_height) {
+ 			int64_t ratio = allocation->height / max_height;
+@@ -1955,6 +1965,7 @@
+ 	line_wrap = config_get_mnemonic(config, "line_wrap", "off", 4, "off", "word", "char", "word_char") - 1;
+ 	bool global_coords = strcmp(config_get(config, "global_coords", "false"), "true") == 0;
+ 	hide_search = strcmp(config_get(config, "hide_search", "false"), "true") == 0;
++	uniform_rows = strcmp(config_get(config, "uniform_rows", "true"), "true") == 0;
+ 	char* search = map_get(config, "search");
+ 	dynamic_lines = strcmp(config_get(config, "dynamic_lines", "false"), "true") == 0;
+ 	char* monitor = map_get(config, "monitor");

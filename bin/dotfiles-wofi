@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+patched_wofi="$HOME/.local/libexec/dotfiles/wofi"
+if [[ -x $patched_wofi ]]; then
+    exec "$patched_wofi" "$@"
+fi
+exec wofi "$@"

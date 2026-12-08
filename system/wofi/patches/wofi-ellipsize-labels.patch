@@ -1,0 +1,33 @@
+--- a/src/wofi.c
++++ b/src/wofi.c
+@@ -368,6 +368,8 @@
+ 					if(line_wrap >= 0) {
+ 						gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+ 						gtk_label_set_line_wrap_mode(GTK_LABEL(label), line_wrap);
++					} else {
++						gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+ 					}
+ 					gtk_container_add(GTK_CONTAINER(box), label);
+ 				} else {
+@@ -515,6 +517,10 @@
+ 		if(line_wrap >= 0) {
+ 			gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+ 			gtk_label_set_line_wrap_mode(GTK_LABEL(label), line_wrap);
++		} else {
++			// An unwrapped label asks for its full width, which widens the whole
++			// list past the window; cut it with an ellipsis instead.
++			gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+ 		}
+ 		gtk_container_add(GTK_CONTAINER(box), label);
+ 	}
+--- a/src/widget_builder.c
++++ b/src/widget_builder.c
+@@ -70,6 +70,8 @@
+ 
+ void wofi_widget_builder_insert_text_with_list(struct widget_builder* builder, const char* text, struct wl_list* classes) {
+ 	GtkWidget* label = gtk_label_new(text);
++	// Like the labels in wofi.c: a long name is cut, not a wider list.
++	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+ 	gtk_container_add(GTK_CONTAINER(builder->box), label);
+ 	gtk_widget_set_name(label, "text");
+ 

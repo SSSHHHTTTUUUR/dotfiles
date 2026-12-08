@@ -69,7 +69,7 @@ cp profiles/host.env.example profiles/host.env
 
 `hyprctl monitors` prints connector names. A laptop sets `LID_SWITCH_BINDS` so closing the lid turns that panel off and leaves an external monitor up. Logind is set to lock on lid close rather than suspend; the drop-in is `/etc/systemd/logind.conf.d/hyprland-lid.conf`.
 
-Keyboard layout defaults to `us,ru` with Alt+Shift. Change `KB_LAYOUT` and `KB_OPTIONS` in the host profile.
+Keyboard layout defaults to `us,ru` with Caps Lock or Alt+Shift. Change `KB_LAYOUT` and `KB_OPTIONS` in the host profile.
 
 ### Development profile
 
@@ -106,6 +106,12 @@ The session loads `config/hypr/hyprland.lua` (Hyprland 0.55 or newer, Lua API). 
 | `hyprlock.conf` | Lock screen |
 | `gtk-3.0`, `gtk-4.0`, `gtk-2.0` | Zed Ayu Dark for GTK |
 | `systemd/user/` | hypridle and the cliphist watchers, started from the Lua session |
+
+The desktop palette matches the NixOS `themes/zed-ayu-dark.yaml` and
+`themes/zed-ui.nix` values. GTK 4 apps use the desktop's dark color-scheme
+preference. For Telegram Desktop, import the
+[Ayu Dark Gold theme](data/zed-ayu-dark-gold.tdesktop-theme) from Chat Settings.
+That app theme carries the custom gold unmuted and gray muted unread badges.
 
 `on-ac`, `wake-displays` and `display-power-mode` are also copied to `/usr/local/bin`, because the user service manager does not search `~/.local/bin`. The internal panel drops to the mode nearest 60 Hz on battery and returns to its highest rate on AC. A udev rule and a system-sleep hook re-apply that.
 

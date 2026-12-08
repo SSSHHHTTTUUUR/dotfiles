@@ -1,0 +1,71 @@
+--- a/src/wofi.c
++++ b/src/wofi.c
+@@ -1099,6 +1099,11 @@
+ 		flag_box(GTK_BOX(previous_selection), GTK_STATE_FLAG_NORMAL);
+ 	}
+ 	GList* selected_children = gtk_flow_box_get_selected_children(flow_box);
++	// Empty once do_delete removes the last row.
++	if(selected_children == NULL) {
++		previous_selection = NULL;
++		return;
++	}
+ 	GtkWidget* box = gtk_bin_get_child(GTK_BIN(selected_children->data));
+ 	g_list_free(selected_children);
+ 	if(GTK_IS_EXPANDER(box)) {
+@@ -1405,6 +1410,39 @@
+ 	update_surface_size();
+ }
+ 
++// Drops the selected row and prints it as "-<action>", leaving wofi open so
++// several can go in a row; a dmenu caller (the clipboard picker) deletes them
++// after wofi exits, whatever it exits with. Rows with actions are kept.
++static void do_delete(void) {
++	GList* children = gtk_flow_box_get_selected_children(GTK_FLOW_BOX(inner_box));
++	GtkWidget* child = children == NULL ? NULL : children->data;
++	g_list_free(children);
++	// The selection survives the search hiding its row; deleting a row the
++	// user cannot see would be a surprise.
++	if(child == NULL || !gtk_widget_get_child_visible(child) || GTK_IS_EXPANDER(gtk_bin_get_child(GTK_BIN(child)))) {
++		return;
++	}
++	GtkWidget* box = gtk_bin_get_child(GTK_BIN(child));
++	printf("-%s\n", wofi_property_box_get_property(WOFI_PROPERTY_BOX(box), "action"));
++
++	// The selection moves to the row below, or above at the end, as Down and
++	// Up would move it; with no row left there is no selection.
++	user_moved = true;
++	bool from_entry = gtk_widget_has_focus(entry);
++	gtk_widget_grab_focus(child);
++	if(!gtk_widget_child_focus(inner_box, GTK_DIR_DOWN)) {
++		gtk_widget_child_focus(inner_box, GTK_DIR_UP);
++	}
++	if(previous_selection == box) {
++		previous_selection = NULL;
++	}
++	gtk_widget_destroy(child);
++	--line_count;
++	if(from_entry) {
++		gtk_entry_grab_focus_without_selecting(GTK_ENTRY(entry));
++	}
++}
++
+ static void do_copy(void) {
+ 	GList* children = gtk_flow_box_get_selected_children(GTK_FLOW_BOX(inner_box));
+ 	if(children->data != NULL && gtk_widget_has_focus(children->data)) {
+@@ -2013,6 +2051,8 @@
+ 		char* key_expand = (i == 0) ? key_default: config_get(config, "key_expand", key_default);
+ 		key_default = "";
+ 		char* key_hide_search = (i == 0) ? key_default: config_get(config, "key_hide_search", key_default);
++		key_default = "";
++		char* key_delete = (i == 0) ? key_default : config_get(config, "key_delete", key_default);
+ 		key_default = "Ctrl-c";
+ 		char* key_copy = (i == 0) ? key_default : config_get(config, "key_copy", key_default);
+ 
+@@ -2036,6 +2076,7 @@
+ 		add_key_entry(key_pgdn, move_pgdn);
+ 		add_key_entry(key_expand, do_expand);
+ 		add_key_entry(key_hide_search, do_hide_search);
++		add_key_entry(key_delete, do_delete);
+ 		add_key_entry(key_copy, do_copy);
+ 
+ 		#define CUSTOM_KEY_FUNC(index) do_custom_key_##index

@@ -99,6 +99,13 @@ install_fedora_packages() {
         xdg-desktop-portal-gtk
         waybar
         wofi
+        gcc
+        meson
+        ninja-build
+        pkgconf-pkg-config
+        gtk3-devel
+        wayland-devel
+        cpio
         mako
         wlogout
         kitty
@@ -177,6 +184,8 @@ install_fedora_packages() {
     fi
 
     fedora_install_set "Desktop packages" "${desktop_packages[@]}"
+    bash "$SOURCE_DIR/system/wofi/build.sh" \
+        || log_warn "Patched Wofi build failed; using the Fedora package unless a previous build is installed"
 
     local optional=()
     local name
