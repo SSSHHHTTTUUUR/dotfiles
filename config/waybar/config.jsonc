@@ -37,7 +37,14 @@
     "format-icons": { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" },
   },
   "hyprland/window": {
-    "format": " {title} ",
+    "format": "{class}",
+    "tooltip": false,
+    "rewrite": {
+      "^kitty$": "Kitty",
+      "^(org[.]mozilla[.])?firefox$": "Firefox",
+      "^org[.]telegram[.]desktop$": "Telegram",
+      "^(?!org[.]mozilla[.]firefox$|org[.]telegram[.]desktop$).+[.]([^.]+)$": "$1",
+    },
     "max-length": 40,
     "separate-outputs": true,
   },
@@ -85,7 +92,7 @@
   // Both are read by polling /proc, and each poll is a wakeup on an otherwise
   // idle bar. A CPU percentage that lags by a few seconds costs nothing.
   "cpu": { "interval": 15, "format": "󰻠 {usage}%" },
-  "memory": { "interval": 30, "format": "󰍛 {used}G" },
+  "memory": { "interval": 30, "format": "󰍛 {used:.1f}G" },
   "backlight": {
     "format": "{icon} {percent}%",
     "format-icons": ["󰃞", "󰃟", "󰃠"],
@@ -96,13 +103,16 @@
     "format": "{icon} {volume}%",
     "format-muted": "󰝟 Mute",
     "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
-    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click": "python3 ~/.config/waybar/mixer.py || pavucontrol -t 1",
+    "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "on-click-right": "pavucontrol",
     "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+",
     "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-",
   },
   "network": {
-    "format-wifi": "{essid} ",
+    "interval": 2,
+    "format-wifi": "↑ {bandwidthUpBytes}  ↓ {bandwidthDownBytes}",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname} via {gwaddr}",
     "format-ethernet": "{ipaddr}/{cidr} ",
     "tooltip-format": "{ifname} via {gwaddr} ",
     "format-linked": "{ifname} (No IP) ",

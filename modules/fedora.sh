@@ -117,6 +117,9 @@ install_fedora_packages() {
         xfconf
         cliphist
         wl-clipboard
+        # wl-copy calls xdg-mime (weak dep of wl-clipboard, skipped above) to
+        # detect binary/image MIME types when --type is omitted.
+        xdg-utils
         grim
         slurp
         libnotify

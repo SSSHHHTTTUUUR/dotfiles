@@ -24,7 +24,8 @@ out=$data_home/applications/dev.zed.Zed.desktop
 max=6
 
 # The entry this one shadows, from the system data dirs (Arch: /usr/share,
-# Flatpak: its exports dir). No Zed installed, nothing to extend.
+# Flatpak: its exports dir), or a user-local install (zed.dev/install.sh puts
+# dev.zed.Zed.desktop directly in XDG_DATA_HOME and ~/.local/zed.app).
 system_entry=""
 IFS=: read -ra data_dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 for dir in "${data_dirs[@]}"; do
@@ -35,6 +36,17 @@ for dir in "${data_dirs[@]}"; do
     break
   fi
 done
+if [[ -z $system_entry ]]; then
+  for candidate in \
+    "$out" \
+    "$HOME/.local/zed.app/share/applications/dev.zed.Zed.desktop"
+  do
+    if [[ -f $candidate ]]; then
+      system_entry=$candidate
+      break
+    fi
+  done
+fi
 [[ -n $system_entry ]] || exit 0
 
 # The command the packager wrote (zeditor on Arch, zed elsewhere), without
@@ -49,7 +61,7 @@ zed_exec=$(awk '
 # of the newline Zed stores between them. Remote projects are skipped.
 rows=""
 if [[ -f $db ]]; then
-  rows=$(sqlite3 -readonly -cmd ".timeout 500" "$db" \
+  rows=$(sqlite3 -batch -readonly -cmd ".timeout 500" "$db" \
     "SELECT replace(paths, char(10), char(31)) FROM workspaces
      WHERE remote_connection_id IS NULL AND length(paths) > 0
      ORDER BY timestamp DESC")
@@ -88,14 +100,55 @@ while IFS= read -r row && ((count < max)); do
   sections+=$'\n'"[Desktop Action recent$count]"$'\n'"Name=$label"$'\n'"Exec=$zed_exec$args"$'\n'
 done <<<"$rows"
 
+prev_keywords=""
+if [[ $system_entry == "$out" ]]; then
+  prev_keywords=$(sed -n 's/^# zed-recent-projects-keywords=//p' "$system_entry" | head -n 1)
+fi
+
 entry=$(
+  skip_section=0
+  blanks=""
   while IFS= read -r line; do
     case $line in
-      Actions=*) line="Actions=$actions${line#Actions=}" ;;
-      Keywords=*) line+=$keywords ;;
+      '# zed-recent-projects-keywords='*) continue ;;
+      '[Desktop Action recent'*']')
+        if [[ $line =~ ^\[Desktop\ Action\ recent[0-9]+\]$ ]]; then
+          skip_section=1
+          blanks=""
+          continue
+        fi
+        ;;
+      '['*) skip_section=0 ;;
+    esac
+    ((skip_section)) && continue
+    if [[ -z $line ]]; then
+      blanks+=$'\n'
+      continue
+    fi
+    if [[ -n $blanks ]]; then
+      printf '%s' "$blanks"
+      blanks=""
+    fi
+    case $line in
+      Actions=*)
+        rest=${line#Actions=}
+        while [[ $rest =~ recent[0-9]+\; ]]; do
+          rest=${rest//"${BASH_REMATCH[0]}"/}
+        done
+        line="Actions=$actions$rest"
+        ;;
+      Keywords=*)
+        if [[ -n $prev_keywords && $line == *"$prev_keywords" ]]; then
+          line=${line%"$prev_keywords"}
+        fi
+        line+=$keywords
+        ;;
     esac
     printf '%s\n' "$line"
   done <"$system_entry"
+  if [[ $system_entry == "$out" && -n $keywords ]]; then
+    printf '\n# zed-recent-projects-keywords=%s' "$keywords"
+  fi
   printf '%s' "$sections"
 )
 

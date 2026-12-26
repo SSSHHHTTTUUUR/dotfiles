@@ -57,13 +57,11 @@ window#waybar.empty #window {
     color: #@base05@;
 }
 
-/* Graphite marks the selection; the blue rule marks the active workspace —
-   the same division Zed uses in its tab bar. */
 #workspaces button.active {
     min-width: 35px;
     background: #@zed_selected@;
     color: #@base05@;
-    box-shadow: inset 0 -2px #@base0D@;
+    box-shadow: none;
 }
 
 #workspaces button.occupied {

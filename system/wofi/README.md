@@ -21,4 +21,4 @@ patches ellipsize long labels, prioritize Wofi's stylesheet, and let Right and
 Left open and close launcher actions.
 
 The patches are from the NixOS core repository and are distributed under
-Wofi's GPL-3.0-only license.
+Wofi's GPL-3.0-only license; see [COPYING.md](COPYING.md).

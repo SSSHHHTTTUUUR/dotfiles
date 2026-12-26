@@ -45,7 +45,7 @@ Arch is the same command. There the package step is `pacman` plus `yay` for `wlo
 | Docker | Asked separately, default no. Fedora installs `moby-engine`; adding you to the `docker` group is a second question, default no | `--skip-docker` |
 | Development | Off unless requested. Zed, Codex CLI, the Codex ACP adapter, direnv, fzf, ripgrep and (with the Docker step) Docker. No API keys are written | `--with-dev` to turn it on |
 | Nerd Fonts | Extra fonts into `~/.local/share/fonts`. JetBrainsMono Nerd Font is installed with the Fedora package step even when this menu is declined, because the theme names it | `--skip-nerdfonts` |
-| Firefox | Writes `firefox.txt` into the profile's `user.js` | `--skip-firefox` |
+| Firefox | Writes `firefox.txt` (arkenfox user.js 144 plus local overrides) into the profile's `user.js` | `--skip-firefox` |
 | Shell | Changes the login shell to fish | `--skip-shell` |
 | Configs | `config/*` into `~/.config`, `bin/*` into `~/.local/bin`, palette and host profile filled in | `--skip-configs` |
 | Session | `/usr/local/bin` copies of the power helpers, the refresh-rate unit and udev rule, logind lid lock, PipeWire, and greetd on Fedora. SELinux stays enforcing; `restorecon` is run on the files this step writes | `--skip-session` |
@@ -54,6 +54,12 @@ Arch is the same command. There the package step is `pacman` plus `yay` for `wlo
 `--only-<step>` runs one step. `--no-pkg` skips every step that needs a package manager. `./install.sh --help` lists them.
 
 Re-running the installer updates packages and replaces managed configs. It is safe to run again after a `git pull`.
+
+### Firefox (arkenfox)
+
+`firefox.txt` is the [arkenfox user.js](https://github.com/arkenfox/user.js) release 144 (MIT, see `ARKENFOX-LICENSE.txt`) followed by local overrides. Release 144 is the newest upstream release (checked 2026-12-26), and the file was applied and checked against Firefox 162.0.2. The overrides keep compact UI density, the Startpage homepage, fullscreen without fade (but with the fullscreen warning), background tab unloading on Linux, video/PiP aspect ratio under Hyprland, and the Battery Status API disabled. Obsolete entries from the old list (Pocket, VA-API, DNT and duplicates already covered by arkenfox) were dropped, and arkenfox prefs that Firefox 162 no longer reads are marked `[FF162]` and left inactive.
+
+The installer writes the whole file into the profile's `user.js` between `// BEGIN dotfiles: firefox.txt` and `// END dotfiles`. Re-running with `--only-firefox` updates it and keeps other `user.js` prefs. Arkenfox enables Enhanced Tracking Protection Strict and clears cookies/site data on shutdown; add an override to the bottom section if you want a login to survive a restart. To update arkenfox, replace everything above the local overrides block with the new release's `user.js` and keep the block.
 
 ## After installing
 
@@ -150,3 +156,11 @@ PipeWire, the portals (`hyprland` plus `gtk` for the file chooser) and polkit's 
 | Media keys | Volume (5% steps), mute, mic mute, brightness (10% steps), player controls |
 
 Media and volume keys need no modifier; the player controls keep working on the lock screen.
+
+## License
+
+Original files in this repository are licensed under the [MIT License](LICENSE). Third-party files keep their own licenses:
+
+- `firefox.txt` is based on [arkenfox user.js](https://github.com/arkenfox/user.js) (MIT, see [ARKENFOX-LICENSE.txt](ARKENFOX-LICENSE.txt)).
+- `system/wofi/patches/` contains patches derived from Wofi (GPL-3.0-only, see [system/wofi/COPYING.md](system/wofi/COPYING.md)).
+- `wallpapers/` and `data/zed-ayu-dark-gold.tdesktop-theme` are not covered by the repository MIT license and have no separate upstream license recorded here.

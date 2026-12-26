@@ -1,9 +1,5 @@
 /* Zed Ayu Dark. Same rules as Nix-dotfiles modules/home-manager/gtk.nix.
-   Placeholders are filled from lib/palette.env. GTK 3 and GTK 4 both load this file. */
-
-   Appended after Stylix's base16 block, so these win. Loaded by
-   GTK 3, GTK 4/libadwaita and, via Stylix's flatpakSupport, by the
-   flattened adw-gtk3 copy Flatpak apps read.
+   Placeholders are filled from lib/palette.env for GTK 3.
 
    Three layers, as in Zed: canvas for content, surface for panels and
    dialogs, chrome for the title bar. Blue marks focus and state only. */

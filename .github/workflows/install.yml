@@ -17,8 +17,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      # sudo for the installer, lua for `luac -p`; base-devel and git are
-      # left for the yay step to install.
+      # sudo for the installer, lua for `luac -p` and the hyprland command
+      # check; base-devel and git are left for the yay step to install.
       - name: Prepare user
         run: |
           pacman -Syu --noconfirm --needed sudo lua

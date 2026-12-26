@@ -53,7 +53,9 @@ preview ~ /^\[\[ binary data [^ ]+ [^ ]+ (png|jpeg|jpg|gif|bmp|webp) [0-9]+x[0-9
   split(preview, w, " ")
   dim = w[7]
   sub(/x/, "×", dim)
-  print id > images
+  fmt = w[6]
+  if (fmt == "jpg") fmt = "jpeg"
+  print id "\timage/" fmt > images
   print id > ids
   print "img:" thumbs "/" id ".png:text:" toupper(w[6]) " · " dim " · " w[4] " " w[5]
   next
@@ -83,7 +85,7 @@ touch "$work/ids" "$work/images"
 # Thumbnails are made once per entry, in parallel on the first run, and
 # letterboxed to a square so image rows line up.
 # shellcheck disable=SC2016 # $1/$2 belong to the inner sh
-while IFS= read -r id; do
+while IFS=$'\t' read -r id _; do
   [[ -s $thumbs/$id.png ]] || printf '%s\n' "$id"
 done <"$work/images" |
   xargs -r -P "$(nproc)" -I{} sh -c '
@@ -93,13 +95,16 @@ done <"$work/images" |
     rm -f "$2/$1.part"
   ' _ {} "$thumbs" || true
 
-# Drop the thumbnails of entries cliphist no longer has.
-declare -A keep=()
-while IFS= read -r id; do keep[$id]=1; done <"$work/images"
+# Drop the thumbnails of entries cliphist no longer has, and keep each
+# image entry's MIME type so wl-copy does not rely on xdg-mime.
+declare -A image_mime=()
+while IFS=$'\t' read -r id mime; do
+  image_mime[$id]=$mime
+done <"$work/images"
 for thumb in "$thumbs"/*.png; do
   [[ -e $thumb ]] || continue
   id=${thumb##*/}
-  [[ -v keep[${id%.png}] ]] || rm -f "$thumb"
+  [[ -v image_mime[${id%.png}] ]] || rm -f "$thumb"
 done
 
 mapfile -t ids <"$work/ids"
@@ -140,7 +145,18 @@ if ((${#deleted[@]})); then
 fi
 
 # Escape picks nothing; never hand wl-copy an empty clipboard.
+# wl-copy falls back to text/plain when xdg-mime is missing, so pass image/*
+# MIME types explicitly.
 [[ -n $pick ]] || exit 0
 printf '%s\t\n' "$pick" | cliphist decode >"$work/selection"
-wl-copy <"$work/selection"
+mime=${image_mime[$pick]-}
+if [[ -z $mime ]] && command -v file >/dev/null 2>&1; then
+  detected=$(file -b --mime-type "$work/selection" 2>/dev/null || true)
+  [[ $detected == image/* ]] && mime=$detected
+fi
+if [[ -n $mime ]]; then
+  wl-copy --type "$mime" <"$work/selection"
+else
+  wl-copy <"$work/selection"
+fi
 

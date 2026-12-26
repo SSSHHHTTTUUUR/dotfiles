@@ -1,0 +1,27 @@
+window, window.background {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+#mixer-panel {
+    background: #@zed_surface@;
+    color: #@base06@;
+    border: 1px solid #@zed_border@;
+    border-radius: 12px;
+    font: 14px "JetBrains Mono";
+}
+#heading { color: #@base04@; font-size: 13px; }
+separator { background: #@zed_border@; min-height: 1px; }
+button {
+    color: #@base06@;
+    background: #@zed_hover@;
+    border-radius: 7px;
+    padding: 2px 6px;
+    min-height: 24px;
+    min-width: 22px;
+}
+button:hover { background: #@zed_selected@; }
+scale { padding: 8px; }
+scale trough { background: #@zed_border@; min-height: 5px; }
+scale highlight, scale slider { background: #@base0D@; }
+scale slider { min-width: 14px; min-height: 14px; margin: -5px; }

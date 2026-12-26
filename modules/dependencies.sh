@@ -53,6 +53,7 @@ install_dependencies() {
         "mako"
         "satty"
         "wl-clipboard"
+        "xdg-utils"
         "cliphist"
         "imagemagick"
         "sqlite"

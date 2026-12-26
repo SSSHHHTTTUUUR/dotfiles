@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 
 # Firefox Preferences Setup
-# firefox.txt goes into user.js, not prefs.js: user.js is read every start and
-# overrides prefs.js, so nothing to merge and no running browser can undo it.
+# firefox.txt is arkenfox user.js plus local overrides. It goes into user.js,
+# not prefs.js: user.js is read every start and overrides prefs.js, so nothing
+# to merge and no running browser can undo it.
 
 readonly FIREFOX_BLOCK_BEGIN="// BEGIN dotfiles: firefox.txt"
 readonly FIREFOX_BLOCK_END="// END dotfiles"

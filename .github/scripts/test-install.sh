@@ -129,6 +129,15 @@ grep -qF 'user_pref("ci.keep", true);' "$profile/user.js" ||
     fail "user.js lost the user's own pref"
 grep -qxF '// BEGIN dotfiles: firefox.txt' "$profile/user.js" ||
     fail "firefox.txt block missing from user.js"
+grep -qF '*    name: arkenfox user.js' "$profile/user.js" ||
+    fail "arkenfox user.js missing from user.js"
+grep -qxF 'user_pref("browser.startup.homepage", "https://www.startpage.com/");' \
+    "$profile/user.js" ||
+    fail "local Firefox overrides missing from user.js"
+if grep -qE '^user_pref\("(media\.ffmpeg\.vaapi\.enabled|extensions\.pocket\.|privacy\.donottrackheader\.enabled|app\.normandy\.(enabled|api_url)|network\.gio\.supported-protocols|extensions\.webcompat-reporter\.enabled|toolkit\.(telemetry\.)?coverage\.(opt-out|endpoint\.base)|browser\.newtabpage\.activity-stream\.feeds\.telemetry)"' \
+    "$profile/user.js"; then
+    fail "obsolete Firefox pref still active in user.js"
+fi
 pass "Firefox user.js written, user's prefs kept"
 
 # --- Helper scripts run outside a session
@@ -150,23 +159,54 @@ if [[ $mode == full ]]; then
     luac -p "$HOME/.config/hypr/hyprland.lua" || fail "hyprland.lua does not parse"
     pass "hyprland.lua parses"
 
-    # First word of every command hyprland.lua starts: exec_cmd("...") and
-    # exec_cmd(var) with var a string local. `a; b`, `a | b`, `a && b` are
-    # split into a and b.
+    # First word of every command hyprland.lua starts. Run the config against
+    # a stub Hyprland API, so quoted arguments and long-bracket strings
+    # (`local menu = [=[...]=]`) are read the way Lua reads them. `a; b`,
+    # `a | b`, `a && b` are split into a and b.
     lua=$HOME/.config/hypr/hyprland.lua
-    mapfile -t lua_vars < <(grep -oE 'exec_cmd\([A-Za-z_]+\)' "$lua" | sed -E 's/^exec_cmd\(|\)$//g' | sort -u)
-    for var in "${lua_vars[@]}"; do
-        grep -qE "^local $var *= *\"[^\"]+\"" "$lua" || fail "exec_cmd($var): no string local $var"
-    done
-    mapfile -t lua_cmds < <(
-        {
-            grep -oE 'exec_cmd\("[^"]+"' "$lua"
-            for var in "${lua_vars[@]}"; do
-                grep -oE "^local $var *= *\"[^\"]+\"" "$lua"
-            done
-        } | sed -E 's/^[^"]*"//; s/"$//; s/(;|\||&&)/\n/g' |
-            awk 'NF { print $1 }' | sort -u
-    )
+    cat >"$work/hyprland-cmds.lua" <<'LUA'
+local path = arg[1]
+
+local function new_node()
+    return setmetatable({}, {
+        __index = function(_, key)
+            if key == "exec_cmd" then
+                return function(command)
+                    if type(command) ~= "string" then
+                        io.stderr:write("exec_cmd expects a string\n")
+                        os.exit(1)
+                    end
+                    for part in command:gmatch("[^;|&]+") do
+                        local word = part:match("^%s*(%S+)")
+                        if word then
+                            word = word:gsub('^"(.*)"$', "%1"):gsub("^'(.*)'$", "%1")
+                            io.write(word, "\n")
+                        end
+                    end
+                    return new_node()
+                end
+            end
+            return new_node()
+        end,
+        __call = function()
+            return new_node()
+        end,
+    })
+end
+
+local hl = new_node()
+hl.on = function(event, callback)
+    -- Run the session hooks so the commands they start are checked too.
+    if event:match("^hyprland%.") or event == "config.reloaded" then
+        callback()
+    end
+    return new_node()
+end
+
+_G.hl = hl
+assert(loadfile(path))()
+LUA
+    mapfile -t lua_cmds < <(lua "$work/hyprland-cmds.lua" "$lua" | sort -u)
     # hypridle.conf, waybar and wlogout, by hand: shell syntax there
     cmds=(
         "${lua_cmds[@]}"
@@ -175,6 +215,7 @@ if [[ $mode == full ]]; then
     )
     missing=()
     for cmd in "${cmds[@]}"; do
+        cmd=${cmd//\$HOME/$HOME}
         command -v "$cmd" >/dev/null || missing+=("$cmd")
     done
     (( ${#missing[@]} == 0 )) || fail "configs call commands that are not installed: ${missing[*]}"
